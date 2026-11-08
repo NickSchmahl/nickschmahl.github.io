@@ -168,7 +168,7 @@ export function schritt(z: Zustand, e: Ereignis): Zustand {
       if (code === 'HZ') {
         abschnitt += 1;
         uhrLaeuft = false;
-      } else if (code === 'AZ' || code === 'US') {
+      } else if (code === 'AZ' || code === 'GAZ' || code === 'US') {
         uhrLaeuft = false;
       } else if (code === 'UL') {
         uhrLaeuft = true;

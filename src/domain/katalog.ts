@@ -41,7 +41,7 @@ export const KATALOG: readonly Katalogeintrag[] = [
 
   // Strafen
   { code: 'Z', bezeichnung: 'Zeitstrafe', wirkung: 'strafe', brauchtSpieler: true },
-  { code: 'ZG', bezeichnung: 'Verwarnung', wirkung: 'karte', brauchtSpieler: true, kartenart: 'gelb' },
+  { code: 'V', bezeichnung: 'Verwarnung', wirkung: 'karte', brauchtSpieler: true, kartenart: 'gelb' },
   { code: 'ZR', bezeichnung: 'Disqualifikation', wirkung: 'karte', brauchtSpieler: true, kartenart: 'rot' },
   { code: 'ZH', bezeichnung: 'Zeitstrafe herausgeholt', wirkung: 'zaehler', brauchtSpieler: true },
 
@@ -53,10 +53,12 @@ export const KATALOG: readonly Katalogeintrag[] = [
   // Gegner
   { code: 'GT', bezeichnung: 'Gegentor', wirkung: 'gegentor', brauchtSpieler: false },
   { code: 'GS', bezeichnung: 'Gegentor durch Siebenmeter', wirkung: 'gegentor', brauchtSpieler: false },
+  { code: 'GSF', bezeichnung: 'Siebenmeter des Gegners verworfen', wirkung: 'gegnerwurf', brauchtSpieler: false },
   { code: 'GF', bezeichnung: 'Fehlwurf des Gegners', wirkung: 'gegnerwurf', brauchtSpieler: false },
   { code: 'GTG', bezeichnung: 'Gegentor aus Gegenstoß', wirkung: 'gegentor', brauchtSpieler: false },
   { code: 'GFG', bezeichnung: 'Fehlwurf des Gegners aus Gegenstoß', wirkung: 'gegnerwurf', brauchtSpieler: false },
   { code: 'GZ', bezeichnung: 'Zeitstrafe für den Gegner', wirkung: 'zaehler', brauchtSpieler: false },
+  { code: 'GAZ', bezeichnung: 'Auszeit des Gegners', wirkung: 'uhr', brauchtSpieler: false },
 
   // Spielsteuerung
   { code: 'HZ', bezeichnung: 'Abschnittswechsel', wirkung: 'uhr', brauchtSpieler: false },
@@ -64,6 +66,7 @@ export const KATALOG: readonly Katalogeintrag[] = [
   { code: 'U', bezeichnung: 'Uhrkorrektur', wirkung: 'uhr', brauchtSpieler: false, argument: 'zeit' },
   { code: 'UL', bezeichnung: 'Uhr läuft', wirkung: 'uhr', brauchtSpieler: false },
   { code: 'US', bezeichnung: 'Uhr steht', wirkung: 'uhr', brauchtSpieler: false },
+  { code: 'AF', bezeichnung: 'Aufstellung nach der Pause fertig', wirkung: 'steuerung', brauchtSpieler: false },
 
   // Notiz: kommt über die Taste #, nie über die Grammatik, die nur Buchstaben als Code kennt.
   { code: '#', bezeichnung: 'Notiz', wirkung: 'notiz', brauchtSpieler: false },
@@ -72,7 +75,14 @@ export const KATALOG: readonly Katalogeintrag[] = [
 /** Codes, die als Parade der Torhüterin zählen. */
 export const PARADEN: readonly string[] = ['P', 'PS', 'PG'];
 
-const NACH_CODE = new Map(KATALOG.map((e) => [e.code, e]));
+/**
+ * Frühere Codes, die alte Spieldateien noch enthalten. Sie werden verstanden
+ * und gezählt wie ihr Nachfolger, tauchen aber in keiner Vorschlagsliste auf.
+ */
+const ALTE_CODES: Readonly<Record<string, string>> = { ZG: 'V' };
+
+const NACH_CODE = new Map<string, Katalogeintrag>(KATALOG.map((e) => [e.code, e]));
+for (const [alt, neu] of Object.entries(ALTE_CODES)) NACH_CODE.set(alt, NACH_CODE.get(neu)!);
 
 export function findeEintrag(code: string): Katalogeintrag | undefined {
   return NACH_CODE.get(code.toUpperCase());

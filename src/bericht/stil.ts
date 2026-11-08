@@ -53,6 +53,7 @@ export const BERICHT_CSS = `
 .bericht .vk-halbzeit line { stroke: var(--gedaempft); stroke-dasharray: 4 4; }
 .bericht .vk-halbzeit text { fill: var(--gedaempft); font-size: 12px; }
 .bericht .vk-auszeit { fill: var(--akzent); }
+.bericht .vk-gegnerauszeit { fill: none; stroke: var(--gedaempft); stroke-width: 1.5; }
 .bericht .vk-strafe { stroke: var(--schlecht); stroke-width: 3; }
 .bericht .pb-grund { stroke: var(--gedaempft); }
 .bericht .pb-tore { fill: var(--gut); }

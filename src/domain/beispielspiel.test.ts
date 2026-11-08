@@ -17,7 +17,7 @@ describe('Beispielspiel', () => {
   });
 
   it('hat je einen Gegenstoß beider Seiten', () => {
-    expect(teamstatistik(BEISPIEL_EREIGNISSE)).toEqual({
+    expect(teamstatistik(BEISPIEL_EREIGNISSE)).toMatchObject({
       gegenstossTore: 1, gegenstossWuerfe: 1, gegnerGegenstossTore: 1, gegnerGegenstossWuerfe: 1,
     });
     expect(von(77).gegenstossTore).toBe(1);

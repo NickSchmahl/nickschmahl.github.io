@@ -76,7 +76,7 @@ function schlaglichterAbschnitt(ereignisse: readonly Ereignis[]): string {
 
 function siebenmeterAbschnitt(ereignisse: readonly Ereignis[], nameVon: (n: number) => string): string {
   const b = siebenmeterBilanz(ereignisse);
-  const gegnerVersuche = b.gegner.tore + b.gegner.gehalten;
+  const gegnerVersuche = b.gegner.tore + b.gegner.gehalten + b.gegner.verworfen;
   if (b.eigen.versuche + gegnerVersuche + b.eigen.herausgeholt.length + b.gegner.verursacht.length === 0) {
     return '<p class="hinweis">Keine Siebenmeter erfasst.</p>';
   }
@@ -97,7 +97,7 @@ function siebenmeterAbschnitt(ereignisse: readonly Ereignis[], nameVon: (n: numb
   ${liste('Herausgeholt', b.eigen.herausgeholt)}
   ${liste('Verursacht', b.gegner.verursacht)}
   ${liste('Gehalten von', b.gegner.gehaltenVon)}
-  <p class="hinweis">Versuche des Gegners = Tore und gehaltene Siebenmeter; verworfene ohne Parade werden nicht erfasst.</p>`;
+  <p class="hinweis">Versuche des Gegners = Tore, gehaltene und verworfene Siebenmeter (GSF).</p>`;
 }
 
 function ueberUnterzahlAbschnitt(ereignisse: readonly Ereignis[]): string {
@@ -191,7 +191,7 @@ function gegnerAbschnitt(ereignisse: readonly Ereignis[]): string {
       ${zeile('Gegenstoß (Tore/Würfe)', (k) => bilanz(k.gegenstoss))}
     </tbody>
   </table>
-  <p class="hinweis">Würfe = Tore, Paraden und Fehlwürfe ohne Parade. Daneben, Pfosten oder geblockt zählt nur, wenn GF eingegeben wurde — sonst fällt die Quote zu hoch aus. Ein verworfener Siebenmeter ohne Parade zählt mit GF als Feldwurf.</p>`;
+  <p class="hinweis">Würfe = Tore, Paraden und Fehlwürfe ohne Parade. Daneben, Pfosten oder geblockt zählt nur, wenn GF eingegeben wurde — sonst fällt die Quote zu hoch aus. Ein verworfener Siebenmeter ohne Parade wird mit GSF erfasst.</p>`;
 }
 
 function wurfbildAbschnitt(ereignisse: readonly Ereignis[]): string {
@@ -326,7 +326,7 @@ export function berichtHtml(spiel: Spielbericht, kader: readonly Spieler[]): str
     ${kopf(spiel, `${zustand.toreEigen}:${zustand.toreGegner}`, hinweise)}
     <h2>Verlauf</h2>
     ${verlaufskurve(v)}
-    <p class="hinweis">Tordifferenz über die Spielzeit. Gestrichelt: Halbzeit. Dreieck: Auszeit. Roter Strich oben: eigene Zeitstrafe.</p>
+    <p class="hinweis">Tordifferenz über die Spielzeit. Gestrichelt: Halbzeit. Dreieck: eigene Auszeit, Raute: Auszeit des Gegners. Roter Strich oben: eigene Zeitstrafe.</p>
     <h2>Schlaglichter</h2>
     ${schlaglichterAbschnitt(ereignisse)}
     ${notizAbschnitt(ereignisse)}

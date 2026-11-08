@@ -52,6 +52,10 @@ export function verlaufskurve(v: Verlauf): string {
       const by = oben + plotH;
       return `<polygon class="vk-auszeit" points="${runde(mx)},${by - 8} ${runde(mx - 5)},${by} ${runde(mx + 5)},${by}">${titel}</polygon>`;
     }
+    if (m.art === 'gegnerauszeit') {
+      const by = oben + plotH;
+      return `<polygon class="vk-gegnerauszeit" points="${runde(mx)},${by - 10} ${runde(mx - 5)},${by - 5} ${runde(mx)},${by} ${runde(mx + 5)},${by - 5}">${titel}</polygon>`;
+    }
     return `<line class="vk-strafe" x1="${runde(mx)}" y1="${oben}" x2="${runde(mx)}" y2="${oben + 10}">${titel}</line>`;
   });
 

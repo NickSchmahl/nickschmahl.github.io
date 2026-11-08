@@ -15,7 +15,7 @@ describe('Vorschläge für die Maus', () => {
 
   it('filtert nach dem getippten Code und nach der Nummer', () => {
     expect(codes({ ziffern: '7', code: 'T', argument: '' })).toEqual(['T', 'TA', 'TD', 'TF', 'TG', 'TS']);
-    expect(codes({ ziffern: '', code: 'G', argument: '' })).toEqual(['GF', 'GFG', 'GS', 'GT', 'GTG', 'GZ']);
+    expect(codes({ ziffern: '', code: 'G', argument: '' })).toEqual(['GAZ', 'GF', 'GFG', 'GS', 'GSF', 'GT', 'GTG', 'GZ']);
     expect(codes({ ziffern: '7', code: 'G', argument: '' })).toEqual([]);
   });
 

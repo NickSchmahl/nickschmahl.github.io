@@ -77,6 +77,19 @@ describe('Katalog', () => {
     expect(findeEintrag('GFG')).toMatchObject({ wirkung: 'gegnerwurf', brauchtSpieler: false });
   });
 
+  it('führt die Verwarnung unter V und versteht das alte ZG aus früheren Spielen', () => {
+    expect(findeEintrag('V')?.kartenart).toBe('gelb');
+    expect(findeEintrag('ZG')?.code).toBe('V');
+    expect(findeEintrag('zg')?.code).toBe('V');
+    expect(KATALOG.some((e) => e.code === 'ZG')).toBe(false);
+  });
+
+  it('kennt den verworfenen Siebenmeter und die Auszeit des Gegners ohne Spielerbezug', () => {
+    expect(findeEintrag('GSF')).toMatchObject({ wirkung: 'gegnerwurf', brauchtSpieler: false });
+    expect(findeEintrag('GAZ')).toMatchObject({ wirkung: 'uhr', brauchtSpieler: false });
+    expect(eintraegeMitPraefix('GS').map((e) => e.code)).toEqual(['GS', 'GSF']);
+  });
+
   it('trennt die Uhrkorrektur von den Schaltereignissen', () => {
     expect(eintraegeMitPraefix('U').map((e) => e.code)).toEqual(['U', 'UL', 'US']);
   });

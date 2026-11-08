@@ -45,6 +45,8 @@ th, td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var
 .stand .gegner-tore { color: var(--gedaempft); }
 .spielinfo { display: grid; gap: .1rem; font-size: .8rem; color: var(--gedaempft); }
 .spielinfo b { color: var(--schrift); font-size: .95rem; }
+.spielinfo .wurfzeilen { display: flex; flex-wrap: wrap; column-gap: 1rem; }
+.spielinfo .eigene-wuerfe { color: var(--schrift); font-weight: 600; }
 .meldungen { display: flex; flex-wrap: wrap; gap: .4rem; margin-left: auto; }
 .kopf-knoepfe { display: flex; align-items: center; gap: .5rem; }
 .menue { position: relative; }
@@ -57,7 +59,8 @@ th, td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var
 .kacheln { display: grid; gap: .75rem; }
 /* Höchstens vier Spalten. Wird es enger, lieber eine Spalte weniger als gequetschte Kennzahlen. */
 .kacheln.auf-feld { grid-template-columns: repeat(auto-fill, minmax(max(14.5rem, calc((100% - 2.25rem) / 4)), 1fr)); }
-.kacheln.bank { grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .5rem; }
+/* Die Bank zeigt dieselben Werte in derselben Größe wie das Feld; nur Grund, Balken und Etikett unterscheiden sie. */
+.kacheln.bank { grid-template-columns: repeat(auto-fill, minmax(max(14.5rem, calc((100% - 2.25rem) / 4)), 1fr)); }
 
 .erfassung .kachel { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "nr name" "zahlen zahlen"; column-gap: .75rem; align-items: center; min-width: 0; text-align: left; font: inherit; color: var(--schrift); background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius); padding: .75rem .9rem; cursor: pointer; }
 .erfassung .kachel:hover { border-color: var(--gedaempft); }
@@ -69,10 +72,9 @@ th, td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var
 .kennzahl { white-space: nowrap; }
 .kennzahl small { display: block; font-size: .62rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gedaempft); }
 .kacheln.auf-feld .kachel { box-shadow: inset 0 4px 0 var(--feld); }
-.kacheln.bank .kachel { padding: .5rem .7rem; column-gap: .5rem; opacity: .8; }
-.kacheln.bank .kachel .nr { font-size: 1.6rem; }
-.kacheln.bank .kachel .name { font-size: .85rem; }
-.kacheln.bank .kennzahlen { display: none; }
+.kacheln.bank .kachel { background: var(--bank); }
+.kacheln.bank .kachel:not(.torwart) .nr { color: var(--gedaempft); }
+.kacheln.bank .kachel .name::after { content: "Bank"; flex: none; margin-left: auto; padding: 0 .3rem; font-size: .6rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gedaempft); border: 1px solid var(--rand); border-radius: 3px; }
 .erfassung .kachel .strafe { position: absolute; top: -.6rem; right: .5rem; padding: 0 .3rem; font-size: .7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; font-variant-numeric: tabular-nums; background: var(--flaeche); border: 1.5px solid currentColor; border-radius: 4px; }
 .erfassung .kachel .strafe:empty { display: none; }
 .erfassung .kachel.bestraft { border-color: var(--schlecht); }
@@ -118,7 +120,7 @@ kbd { padding: 0 .3rem; font-family: ui-monospace, "SF Mono", Menlo, monospace; 
 @media (max-width: 900px) {
   .erfassung { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-areas: "kopf" "spiel" "eingabe" "verlauf"; }
   .erfassung-kopf { flex-wrap: wrap; gap: .75rem 1.25rem; }
-  .kacheln.auf-feld { grid-template-columns: repeat(auto-fill, minmax(max(14.5rem, calc((100% - .75rem) / 2)), 1fr)); }
+  .kacheln.auf-feld, .kacheln.bank { grid-template-columns: repeat(auto-fill, minmax(max(14.5rem, calc((100% - .75rem) / 2)), 1fr)); }
   .verlauf { max-height: 60vh; border-left: 0; border-top: 1px solid var(--rand); }
 }
 
@@ -162,6 +164,8 @@ button.pille { cursor: pointer; }
 .pille.gut { color: var(--gut); }
 .pille.schlecht { color: var(--schlecht); }
 .pille.warnung { color: var(--warnung); }
+.pille.hinweis { color: var(--feld); }
+.pille kbd { font-size: .65rem; }
 
 .auswahl-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .5rem; }
 .auswahl-kacheln .kachel { display: flex; align-items: center; gap: .6rem; min-width: 0; text-align: left; font: inherit; color: var(--schrift); background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius); padding: .5rem .75rem; cursor: pointer; }

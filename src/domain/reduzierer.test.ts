@@ -21,6 +21,7 @@ describe('Reduzierer: Spielstand', () => {
   it('merkt sich, ob die Uhr läuft', () => {
     expect(reduziere([e('UL', 0)]).uhrLaeuft).toBe(true);
     expect(reduziere([e('UL', 0), e('US', 30)]).uhrLaeuft).toBe(false);
+    expect(reduziere([e('UL', 0), e('GAZ', 30)]).uhrLaeuft).toBe(false);
   });
 
   it('warnt bei einem Wurf, während die Uhr steht', () => {

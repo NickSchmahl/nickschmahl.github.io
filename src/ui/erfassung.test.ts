@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { SpielerStatistik } from '../domain/statistik';
-import { kennzahlen, meldungenHtml, strafanzeigen, gegenstossZeile, gegnerZeile, tastenhilfe, verlaufText } from './erfassung';
+import { kennzahlen, meldungenHtml, strafanzeigen, eigeneZeile, gegenstossZeile, gegnerZeile, tastenhilfe, verlaufText } from './erfassung';
 import { ZUSTAND_ANFANG } from '../domain/reduzierer';
 
 const ZEILE: SpielerStatistik = {
@@ -34,6 +34,13 @@ describe('Meldungen im Kopf', () => {
 
   it('bleibt ohne Strafen leer', () => {
     expect(meldungenHtml([])).toBe('');
+  });
+
+  it('stellt die offene Aufstellung nach der Pause voran, anklickbar zum Schließen', () => {
+    const html = meldungenHtml(strafanzeigen([{ spieler: 7, endeT: 220 }], 160), true);
+    expect(html.startsWith('<button type="button" class="pille hinweis" data-aktion="aufstellung-schliessen"')).toBe(true);
+    expect(html).toContain('Wechsel zählen zum Anpfiff');
+    expect(html.endsWith('<span class="pille schlecht">Nr. 7 · 01:00</span>')).toBe(true);
   });
 });
 
@@ -75,9 +82,21 @@ describe('Gegnerzeile im Kopf', () => {
   });
 });
 
+describe('Eigene Wurfzeile im Kopf', () => {
+  const team = { wuerfe: 25, gegenstossTore: 0, gegenstossWuerfe: 0, gegnerGegenstossTore: 0, gegnerGegenstossWuerfe: 0 };
+
+  it('nennt Würfe und Quote der eigenen Mannschaft', () => {
+    expect(eigeneZeile({ ...ZUSTAND_ANFANG, toreEigen: 12 }, team)).toBe('Würfe 25 · 48 %');
+  });
+
+  it('lässt die Quote ohne eigenen Wurf weg', () => {
+    expect(eigeneZeile(ZUSTAND_ANFANG, { ...team, wuerfe: 0 })).toBe('Würfe 0');
+  });
+});
+
 describe('Gegenstoßzeile im Kopf', () => {
   it('nennt Tore je Würfe beider Seiten', () => {
-    expect(gegenstossZeile({ gegenstossTore: 4, gegenstossWuerfe: 5, gegnerGegenstossTore: 2, gegnerGegenstossWuerfe: 3 }))
+    expect(gegenstossZeile({ wuerfe: 0, gegenstossTore: 4, gegenstossWuerfe: 5, gegnerGegenstossTore: 2, gegnerGegenstossWuerfe: 3 }))
       .toBe('Gegenstoß 4/5 · Gegner 2/3');
   });
 });

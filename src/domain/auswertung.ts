@@ -12,7 +12,7 @@ import { wechselrichtung } from './wechsel';
  */
 
 export interface Verlaufspunkt { t: number; eigen: number; gegner: number }
-export interface Marke { t: number; art: 'halbzeit' | 'auszeit' | 'strafe'; text: string }
+export interface Marke { t: number; art: 'halbzeit' | 'auszeit' | 'gegnerauszeit' | 'strafe'; text: string }
 export interface Verlauf { punkte: Verlaufspunkt[]; marken: Marke[]; endeT: number }
 
 const FUENF_MINUTEN = 300;
@@ -66,6 +66,8 @@ export function verlauf(ereignisse: readonly Ereignis[]): Verlauf {
       marken.push({ t: e.t, art: 'halbzeit', text: `Halbzeit ${stand(z)}` });
     } else if (typ === 'AZ') {
       marken.push({ t: e.t, art: 'auszeit', text: `Auszeit bei ${stand(z)}` });
+    } else if (typ === 'GAZ') {
+      marken.push({ t: e.t, art: 'gegnerauszeit', text: `Auszeit des Gegners bei ${stand(z)}` });
     } else if (findeEintrag(e.typ)?.wirkung === 'strafe') {
       marken.push({ t: e.t, art: 'strafe', text: `Zeitstrafe Nr. ${e.spieler}` });
     }
@@ -158,7 +160,7 @@ export interface Torbilanz {
 export interface Gegnerkennzahlen extends Torbilanz {
   /** `GT`, `GF`, `P`. */
   feld: Torbilanz;
-  /** `GS`, `PS`. */
+  /** `GS`, `GSF`, `PS`. */
   siebenmeter: Torbilanz;
   /** `GTG`, `GFG`, `PG`. */
   gegenstoss: Torbilanz;
@@ -170,6 +172,7 @@ const GEGNERWURF: Readonly<Record<string, { art: 'feld' | 'siebenmeter' | 'gegen
   GF: { art: 'feld', tor: false },
   P: { art: 'feld', tor: false },
   GS: { art: 'siebenmeter', tor: true },
+  GSF: { art: 'siebenmeter', tor: false },
   PS: { art: 'siebenmeter', tor: false },
   GTG: { art: 'gegenstoss', tor: true },
   GFG: { art: 'gegenstoss', tor: false },
@@ -530,8 +533,10 @@ export interface Siebenmeterbilanz {
   };
   gegner: {
     tore: number;
-    /** Paraden bei Siebenmeter; verworfene ohne Parade werden nicht erfasst. */
+    /** Paraden bei Siebenmeter. */
     gehalten: number;
+    /** Verworfen ohne Parade (`GSF`): daneben, Pfosten, Latte. */
+    verworfen: number;
     verursacht: { nummer: number; anzahl: number }[];
     gehaltenVon: { nummer: number; anzahl: number }[];
   };
@@ -545,7 +550,7 @@ export function siebenmeterBilanz(ereignisse: readonly Ereignis[]): Siebenmeterb
   const gehaltenVon = zaehler();
   const b: Siebenmeterbilanz = {
     eigen: { tore: 0, versuche: 0, werferinnen: [], herausgeholt: [] },
-    gegner: { tore: 0, gehalten: 0, verursacht: [], gehaltenVon: [] },
+    gegner: { tore: 0, gehalten: 0, verworfen: 0, verursacht: [], gehaltenVon: [] },
   };
   const hoch = (m: Map<number, number>, nummer: number | undefined) => {
     if (nummer !== undefined) m.set(nummer, (m.get(nummer) ?? 0) + 1);
@@ -570,6 +575,8 @@ export function siebenmeterBilanz(ereignisse: readonly Ereignis[]): Siebenmeterb
       hoch(verursacht, e.spieler);
     } else if (eintrag.code === 'GS') {
       b.gegner.tore += 1;
+    } else if (eintrag.code === 'GSF') {
+      b.gegner.verworfen += 1;
     } else if (eintrag.code === 'PS') {
       b.gegner.gehalten += 1;
       hoch(gehaltenVon, e.spieler);

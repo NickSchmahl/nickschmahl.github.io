@@ -162,6 +162,8 @@ export function leistungsindex(s: SpielerStatistik): number | null {
 }
 
 export interface Teamstatistik {
+  /** Alle eigenen Wurfversuche: Feldwürfe und Siebenmeter, Tore eingeschlossen. */
+  wuerfe: number;
   /** `TG` und `T` mit Position 7. */
   gegenstossTore: number;
   /** Gegenstoßwürfe einschließlich der Tore. */
@@ -173,11 +175,12 @@ export interface Teamstatistik {
 }
 
 export function teamstatistik(ereignisse: readonly Ereignis[]): Teamstatistik {
-  const t: Teamstatistik = { gegenstossTore: 0, gegenstossWuerfe: 0, gegnerGegenstossTore: 0, gegnerGegenstossWuerfe: 0 };
+  const t: Teamstatistik = { wuerfe: 0, gegenstossTore: 0, gegenstossWuerfe: 0, gegnerGegenstossTore: 0, gegnerGegenstossWuerfe: 0 };
   for (const e of ereignisse) {
     const eintrag = findeEintrag(e.typ);
     if (!eintrag) continue;
     const gegenstoss = istGegenstoss(eintrag.code, e.pos);
+    if (['treffer', 'wurf', 'siebenmeter_treffer', 'siebenmeter_fehl'].includes(eintrag.wirkung)) t.wuerfe += 1;
     if (eintrag.wirkung === 'treffer' && gegenstoss) { t.gegenstossTore += 1; t.gegenstossWuerfe += 1; }
     else if (eintrag.wirkung === 'wurf' && gegenstoss) t.gegenstossWuerfe += 1;
     else if (eintrag.code === 'GTG') { t.gegnerGegenstossTore += 1; t.gegnerGegenstossWuerfe += 1; }

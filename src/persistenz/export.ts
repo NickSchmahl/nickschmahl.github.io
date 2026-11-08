@@ -89,7 +89,7 @@ export function alsCsv(zeilen: readonly SpielerStatistik[]): string {
       z(zeile, 'PG'),
       zeile.gegentoreImEinsatz,
       z(zeile, 'Z'),
-      z(zeile, 'ZG'),
+      z(zeile, 'V'),
       z(zeile, 'ZR'),
       zeile.plusMinus,
       quote(leistungsindex(zeile)),

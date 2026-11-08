@@ -13,7 +13,9 @@ export type Wirkung =
   | 'zaehler'
   | 'uhr'
   /** Freitext zum Zeitpunkt; wirkt auf nichts. */
-  | 'notiz';
+  | 'notiz'
+  /** Steuert die Erfassung, etwa das Schließen der Aufstellung nach der Pause; wirkt auf keine Zählung. */
+  | 'steuerung';
 
 /** Bedeutung des Ziffernarguments hinter dem Code. */
 export type Argumentart = 'position' | 'spieler' | 'zeit';

@@ -180,7 +180,17 @@ describe('Statistik: Gegenstöße', () => {
       e('TG', 10, { spieler: 7 }), e('T', 20, { spieler: 7, pos: 7 }), e('FG', 30, { spieler: 7 }), e('T', 40, { spieler: 7 }),
       e('GTG', 50), e('GFG', 60), e('GT', 70), e('PG', 80, { spieler: 12 }),
     ]);
-    expect(t).toEqual({ gegenstossTore: 2, gegenstossWuerfe: 3, gegnerGegenstossTore: 1, gegnerGegenstossWuerfe: 3 });
+    expect(t).toEqual({ wuerfe: 4, gegenstossTore: 2, gegenstossWuerfe: 3, gegnerGegenstossTore: 1, gegnerGegenstossWuerfe: 3 });
+  });
+
+  it('zählt alle eigenen Würfe einschließlich Siebenmeter, aber keine Würfe des Gegners', () => {
+    const t = teamstatistik([
+      e('I', 0, { spieler: 7 }), e('I', 0, { spieler: 12 }),
+      e('T', 10, { spieler: 7, pos: 3 }), e('F', 20, { spieler: 7, pos: 2 }), e('FB', 25, { spieler: 7, pos: 2 }),
+      e('ST', 30, { spieler: 7 }), e('SF', 40, { spieler: 7 }), e('TF', 45, { spieler: 7 }),
+      e('GT', 50), e('GF', 60), e('GSF', 65), e('P', 70, { spieler: 12 }),
+    ]);
+    expect(t.wuerfe).toBe(5);
   });
 
   it('zählt Gegentore aus Gegenstoß nur für Spielerinnen auf dem Feld', () => {

@@ -5,7 +5,7 @@ import {
   aufstellungen, endeT, gegnerJeAbschnitt, gespielteZeit, halbzeitstand, kennzahlenJeAbschnitt, phasen, schlaglichter,
   siebenmeterBilanz, spielerereignisse, spielerverlauf, ueberUnterzahl, verlauf, wurfbild,
 } from './auswertung';
-import { schritt, ZUSTAND_ANFANG } from './reduzierer';
+import { reduziere, schritt, ZUSTAND_ANFANG } from './reduzierer';
 
 let n = 0;
 function e(typ: string, t: number, rest: Partial<Ereignis> = {}): Ereignis {
@@ -49,12 +49,14 @@ describe('Verlauf', () => {
       e('I', 0, { spieler: 7 }), e('UL', 0),
       e('T', 60, { spieler: 7 }),
       e('AZ', 100),
+      e('GAZ', 150),
       e('Z', 200, { spieler: 7 }),
       e('HZ', 1800),
       e('HZ', 3600),
     ]);
     expect(v.marken).toEqual([
       { t: 100, art: 'auszeit', text: 'Auszeit bei 1:0' },
+      { t: 150, art: 'gegnerauszeit', text: 'Auszeit des Gegners bei 1:0' },
       { t: 200, art: 'strafe', text: 'Zeitstrafe Nr. 7' },
       { t: 1800, art: 'halbzeit', text: 'Halbzeit 1:0' },
     ]);
@@ -137,6 +139,18 @@ describe('Gegner je Abschnitt', () => {
       gegenstoss: { tore: 0, wuerfe: 0 },
     });
     expect(gesamt).toMatchObject({ tore: 4, wuerfe: 9, feld: { tore: 2, wuerfe: 4 } });
+  });
+
+  it('zählt einen verworfenen Siebenmeter (GSF) als Siebenmeter des Gegners, nicht als Feldwurf', () => {
+    const { gesamt } = gegnerJeAbschnitt([e('UL', 0), e('GS', 60), e('GSF', 120)]);
+    expect(gesamt).toEqual({
+      tore: 1, wuerfe: 2,
+      feld: { tore: 0, wuerfe: 0 },
+      siebenmeter: { tore: 1, wuerfe: 2 },
+      gegenstoss: { tore: 0, wuerfe: 0 },
+    });
+    const z = reduziere([e('UL', 0), e('GS', 60), e('GSF', 120)]);
+    expect(z.wuerfeGegner).toBe(2);
   });
 
   it('zählt im Beispielspiel so viele Würfe und Tore wie der Kopf der Erfassung', () => {
@@ -282,6 +296,11 @@ describe('Spielerereignisse', () => {
 });
 
 describe('Schlaglichter', () => {
+  it('wertet nur die eigene Auszeit aus, nicht die des Gegners', () => {
+    const s = schlaglichter([e('UL', 0), e('GAZ', 100), e('AZ', 400)]);
+    expect(s.auszeiten.map((a) => a.t)).toEqual([400]);
+  });
+
   it('findet größten Vorsprung und Rückstand mit Spielzeit und Stand', () => {
     const s = schlaglichter(BEISPIEL_EREIGNISSE);
     expect(s.groessterVorsprung).toEqual({ differenz: 1, t: 60, stand: '1:0' });
@@ -375,6 +394,7 @@ describe('Siebenmeter-Bilanz', () => {
       e('SH', 170, { spieler: 7 }), e('ST', 180, { spieler: 12 }),
       e('SV', 300, { spieler: 12 }), e('GS', 305),
       e('SV', 400, { spieler: 7 }), e('PS', 405, { spieler: 1 }),
+      e('SV', 500, { spieler: 7 }), e('GSF', 505),
     ]);
     expect(b.eigen).toEqual({
       tore: 2, versuche: 3,
@@ -382,8 +402,8 @@ describe('Siebenmeter-Bilanz', () => {
       herausgeholt: [{ nummer: 7, anzahl: 1 }, { nummer: 12, anzahl: 2 }],
     });
     expect(b.gegner).toEqual({
-      tore: 1, gehalten: 1,
-      verursacht: [{ nummer: 7, anzahl: 1 }, { nummer: 12, anzahl: 1 }],
+      tore: 1, gehalten: 1, verworfen: 1,
+      verursacht: [{ nummer: 7, anzahl: 2 }, { nummer: 12, anzahl: 1 }],
       gehaltenVon: [{ nummer: 1, anzahl: 1 }],
     });
   });
@@ -391,6 +411,6 @@ describe('Siebenmeter-Bilanz', () => {
   it('ist ohne Siebenmeter überall null und leer', () => {
     const b = siebenmeterBilanz(BEISPIEL_EREIGNISSE.filter((x) => !['ST', 'SF'].includes(x.typ)));
     expect(b.eigen).toEqual({ tore: 0, versuche: 0, werferinnen: [], herausgeholt: [] });
-    expect(b.gegner).toEqual({ tore: 0, gehalten: 0, verursacht: [], gehaltenVon: [] });
+    expect(b.gegner).toEqual({ tore: 0, gehalten: 0, verworfen: 0, verursacht: [], gehaltenVon: [] });
   });
 });

@@ -31,6 +31,8 @@ export interface Ansicht {
   auswahl: Auswahl | undefined;
   /** Rückmeldung in der Eingabezeile, z. B. nach dem Löschen. */
   meldung: string;
+  /** Nach der Pause: Wechsel zählen noch zum Anpfiff. */
+  aufstellungOffen: boolean;
 }
 
 export interface Strafanzeige {
@@ -65,9 +67,13 @@ export function tastenhilfe(auswahl: boolean, positionGefragt: boolean): string 
   return '<span><kbd>⏎</kbd> buchen</span><span><kbd>Leertaste</kbd> Uhr</span><span><kbd>#</kbd> Notiz</span><span><kbd>Esc</kbd> Verlauf bearbeiten</span><span><kbd>Strg</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd> rückgängig</span>';
 }
 
-/** Die Pillen im Kopf: laufende Strafen mit Restzeit, abgelaufene als „darf rein". */
-export function meldungenHtml(anzeigen: readonly Strafanzeige[]): string {
-  return anzeigen
+const AUFSTELLUNG_HINWEIS =
+  '<button type="button" class="pille hinweis" data-aktion="aufstellung-schliessen" title="Tab oder Klick schließt die Aufstellung">' +
+  'Aufstellung nach der Pause offen · Wechsel zählen zum Anpfiff · <kbd>Tab</kbd> fertig</button>';
+
+/** Die Pillen im Kopf: offene Aufstellung nach der Pause, laufende Strafen mit Restzeit, abgelaufene als „darf rein". */
+export function meldungenHtml(anzeigen: readonly Strafanzeige[], aufstellungOffen = false): string {
+  return (aufstellungOffen ? AUFSTELLUNG_HINWEIS : '') + anzeigen
     .map((s) => (s.frei
       ? `<span class="pille gut">Nr. ${s.nummer} darf rein</span>`
       : `<span class="pille schlecht">Nr. ${s.nummer} · ${alsUhrzeit(s.rest)}</span>`))
@@ -118,6 +124,12 @@ export function kennzahlen(w: SpielerStatistik | undefined): Kennzahl[] {
 
 function kennzahlenHtml(w: SpielerStatistik | undefined): string {
   return kennzahlen(w).map((k) => `<span class="kennzahl"><small>${k.titel}</small>${k.wert}</span>`).join('');
+}
+
+/** Würfe und Quote der eigenen Mannschaft; die Quote fehlt, solange niemand geworfen hat. */
+export function eigeneZeile(z: Zustand, t: Teamstatistik): string {
+  if (t.wuerfe === 0) return 'Würfe 0';
+  return `Würfe ${t.wuerfe} · ${Math.round((z.toreEigen / t.wuerfe) * 100)} %`;
 }
 
 /** Die Zeile unter dem Spielstand; die Quote fehlt, solange der Gegner nicht geworfen hat. */
@@ -237,10 +249,10 @@ export function zeichneErfassung(wurzel: HTMLElement, a: Ansicht): void {
         <div class="stand"><span>${a.zustand.toreEigen}</span><span class="trenner">:</span><span class="gegner-tore">${a.zustand.toreGegner}</span></div>
         <div class="spielinfo">
           <b>${a.abschnitt}. Abschnitt</b>
-          <span>${gegnerZeile(a.zustand)}</span>
+          <span class="wurfzeilen"><span class="eigene-wuerfe">${eigeneZeile(a.zustand, a.team)}</span><span>${gegnerZeile(a.zustand)}</span></span>
           <span>${gegenstossZeile(a.team)}</span>
         </div>
-        <div class="meldungen" id="meldungen">${meldungenHtml(anzeigen)}</div>
+        <div class="meldungen" id="meldungen">${meldungenHtml(anzeigen, a.aufstellungOffen)}</div>
         <nav class="kopf-knoepfe">
           <button type="button" class="knopf" data-aktion="auswertung">Auswertung</button>
           <details class="menue">
@@ -296,7 +308,7 @@ export function aktualisiereZeit(wurzel: HTMLElement, a: Ansicht): void {
 
   const anzeigen = strafanzeigen(a.zustand.strafen, a.jetztT);
   const meldungen = wurzel.querySelector('#meldungen');
-  if (meldungen) meldungen.innerHTML = meldungenHtml(anzeigen);
+  if (meldungen) meldungen.innerHTML = meldungenHtml(anzeigen, a.aufstellungOffen);
 
   const anzeigeVon = new Map(anzeigen.map((s) => [s.nummer, s]));
   const werteVon = new Map(a.werte.map((w) => [w.nummer, w]));

@@ -1,5 +1,6 @@
 import type { Ereignis, Spieler } from '../domain/ereignis';
 import { reduziere } from '../domain/reduzierer';
+import { AUFSTELLUNG_FERTIG_CODE, ereignisEinfuegen, offeneAufstellung } from '../domain/aufstellung';
 import { statistik, teamstatistik } from '../domain/statistik';
 import { passendeSpieler } from '../domain/kader';
 import { ereignisEntfernen, spielerAendern } from '../domain/korrektur';
@@ -77,6 +78,7 @@ export async function starteErfassung(
       positionGefragt: !notiz && positionGefragt(puffer),
       auswahl,
       meldung,
+      aufstellungOffen: offeneAufstellung(ereignisse, t) !== undefined,
     };
   };
 
@@ -206,12 +208,15 @@ export async function starteErfassung(
     // (und damit die daraus abgeleitete lokale Uhr) auf den alten Wert zurückfällt.
     const e = roh.typ === 'U' && roh.zeit !== undefined ? { ...roh, t: roh.zeit } : roh;
     stapel = merken(stapel, stand());
-    ereignisse = [...ereignisse, e];
+    // Bei offener Aufstellung nach der Pause zählt ein Wechsel zum Anpfiff.
+    const eingefuegt = ereignisEinfuegen(ereignisse, e);
+    ereignisse = eingefuegt.ereignisse;
+    if (eingefuegt.zumAnpfiff) meldung = 'Wechsel zählt zum Anpfiff';
 
     // Uhrereignisse wirken zusätzlich auf die Uhr selbst.
     if (e.typ === 'U' && e.zeit !== undefined) uhr = korrigieren(uhr, e.zeit, jetzt());
     if (e.typ === 'HZ') uhr = abschnittWechseln(uhr, jetzt());
-    if (e.typ === 'AZ') uhr = anhalten(uhr, jetzt());
+    if (e.typ === 'AZ' || e.typ === 'GAZ') uhr = anhalten(uhr, jetzt());
     if (e.typ === 'UL') uhr = starten(uhr, jetzt());
     if (e.typ === 'US') uhr = anhalten(uhr, jetzt());
 
@@ -238,6 +243,17 @@ export async function starteErfassung(
       wall: new Date().toISOString(),
       typ: laeuftGleich ? 'UL' : 'US',
     }];
+    await sichern();
+    zeichne();
+  };
+
+  /** Schließt die Aufstellung nach der Pause; spätere Wechsel zählen wieder zur laufenden Zeit. */
+  const aufstellungSchliessen = async (): Promise<void> => {
+    const t = spielzeit(uhr, jetzt());
+    if (!offeneAufstellung(ereignisse, t)) return;
+    stapel = merken(stapel, stand());
+    ereignisse = [...ereignisse, { seq: naechsteSeq(), t, wall: new Date().toISOString(), typ: AUFSTELLUNG_FERTIG_CODE }];
+    meldung = 'Aufstellung fertig';
     await sichern();
     zeichne();
   };
@@ -316,6 +332,12 @@ export async function starteErfassung(
       case 'Enter':
         ereignis.preventDefault();
         void bestaetigen();
+        return;
+      case 'Tab':
+        // Tab schließt die Aufstellung nach der Pause; sonst bleibt die Taste dem Browser.
+        if (!offeneAufstellung(ereignisse, spielzeit(uhr, jetzt()))) return;
+        ereignis.preventDefault();
+        void aufstellungSchliessen();
         return;
       case 'Backspace':
         ereignis.preventDefault();
@@ -399,6 +421,9 @@ export async function starteErfassung(
         return;
       case 'pruefen':
         if (!notiz) naechsterPruefpunkt();
+        return;
+      case 'aufstellung-schliessen':
+        void aufstellungSchliessen();
         return;
     }
   };
