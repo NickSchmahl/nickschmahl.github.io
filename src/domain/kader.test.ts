@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalisiereNummer, pruefeKader, passendeSpieler, startEreignisse, aufstellungsMeldung } from './kader';
+import { normalisiereNummer, pruefeKader, passendeSpieler, startEreignisse, aufstellungsMeldung, pruefeGast, spieltagskader } from './kader';
 import type { Spieler } from './ereignis';
 
 const KADER: Spieler[] = [
@@ -112,5 +112,54 @@ describe('Startaufstellung prüfen', () => {
     for (const anzahl of [0, 6, 8, 9]) {
       expect(aufstellungsMeldung(anzahl)).toBe('Bitte 7 Spieler:innen aufstellen.');
     }
+  });
+});
+
+describe('Gastspielerin', () => {
+  it('nimmt eine freie Nummer mit Namen an', () => {
+    expect(pruefeGast({ nummer: '09', name: ' Jule ', torwart: false }, KADER)).toEqual({
+      ok: true,
+      gast: { nummer: 9, name: 'Jule', torwart: false },
+    });
+  });
+
+  it('weist eine Nummer zurück, die heute schon vergeben ist', () => {
+    const ergebnis = pruefeGast({ nummer: '7', name: 'Jule', torwart: false }, KADER);
+    expect(ergebnis).toEqual({ ok: false, fehler: 'Nr. 7 ist heute schon an Anna vergeben' });
+  });
+
+  it('weist leeren Namen und Nicht-Ziffern zurück', () => {
+    expect(pruefeGast({ nummer: '9', name: '  ', torwart: false }, KADER).ok).toBe(false);
+    expect(pruefeGast({ nummer: 'x', name: 'Jule', torwart: false }, KADER).ok).toBe(false);
+  });
+});
+
+describe('Spieltagskader', () => {
+  const jule: Spieler = { nummer: 9, name: 'Jule', torwart: false };
+
+  it('lässt Fehlende weg, nimmt Gäste dazu und sortiert nach Nummer', () => {
+    const ergebnis = spieltagskader(KADER, new Set([12]), [jule]);
+    expect(ergebnis).toEqual({
+      ok: true,
+      kader: [KADER[0], jule, KADER[2]],
+    });
+  });
+
+  it('erlaubt die Nummer einer fehlenden Stammspielerin für eine Gastspielerin', () => {
+    const gast: Spieler = { nummer: 7, name: 'Jule', torwart: false };
+    const ergebnis = spieltagskader(KADER, new Set([7]), [gast]);
+    expect(ergebnis.ok && ergebnis.kader.map((s) => s.name)).toEqual(['Jule', 'Bea', 'Cem']);
+  });
+
+  it('meldet eine doppelt vergebene Nummer unter den Anwesenden', () => {
+    const gast: Spieler = { nummer: 7, name: 'Jule', torwart: false };
+    const ergebnis = spieltagskader(KADER, new Set(), [gast]);
+    expect(ergebnis.ok).toBe(false);
+  });
+
+  it('ändert den übergebenen Stammkader nicht', () => {
+    const vorher = structuredClone(KADER);
+    spieltagskader(KADER, new Set([7]), [jule]);
+    expect(KADER).toEqual(vorher);
   });
 });

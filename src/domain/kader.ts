@@ -38,6 +38,43 @@ export function pruefeKader(zeilen: readonly Rohzeile[]): Kaderpruefung {
   return { ok: true, kader };
 }
 
+export type Gastpruefung = { ok: true; gast: Spieler } | { ok: false; fehler: string };
+
+/**
+ * Prüft eine Gastspielerin (etwa aus der Jugend), die nur für ein Spiel gilt.
+ * `vorhanden` sind alle, die an diesem Spieltag schon dabei sind — eine Nummer
+ * darf dort nicht noch einmal vorkommen, sonst wäre jede Zuordnung mehrdeutig.
+ */
+export function pruefeGast(zeile: Rohzeile, vorhanden: readonly Spieler[]): Gastpruefung {
+  const nummer = normalisiereNummer(zeile.nummer);
+  if (nummer === undefined) return { ok: false, fehler: `„${zeile.nummer}" ist keine Trikotnummer` };
+  const name = zeile.name.trim();
+  if (name === '') return { ok: false, fehler: `Nr. ${nummer} braucht einen Namen` };
+  const belegt = vorhanden.find((s) => s.nummer === nummer);
+  if (belegt) return { ok: false, fehler: `Nr. ${nummer} ist heute schon an ${belegt.name} vergeben` };
+  return { ok: true, gast: { nummer, name, torwart: zeile.torwart } };
+}
+
+/**
+ * Der Spieltagskader: die anwesenden Spielerinnen des Stammkaders plus die
+ * Gäste. Nur er gilt für das Spiel; der Stammkader bleibt unberührt.
+ */
+export function spieltagskader(
+  stamm: readonly Spieler[],
+  fehlen: ReadonlySet<number>,
+  gaeste: readonly Spieler[],
+): Kaderpruefung {
+  const kader = [...stamm.filter((s) => !fehlen.has(s.nummer)), ...gaeste];
+  const gesehen = new Set<number>();
+  const fehler: string[] = [];
+  for (const s of kader) {
+    if (gesehen.has(s.nummer)) fehler.push(`Nr. ${s.nummer} ist doppelt vergeben — jede Zuordnung wäre mehrdeutig`);
+    gesehen.add(s.nummer);
+  }
+  if (fehler.length > 0) return { ok: false, fehler };
+  return { ok: true, kader: kader.sort((a, b) => a.nummer - b.nummer) };
+}
+
 /**
  * Alle Spieler, deren Nummer mit den getippten Ziffern beginnt. Bei „7" sind
  * das Nr. 7 und Nr. 77 — die sichtbare Entsprechung der Regel, dass die Nummer

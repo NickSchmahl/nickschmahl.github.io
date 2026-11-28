@@ -172,6 +172,20 @@ button.pille { cursor: pointer; }
 .auswahl-kacheln .kachel .nr { font-family: var(--familie-zahl); font-size: 1.8rem; font-weight: 700; line-height: 1; min-width: 1.4em; }
 .auswahl-kacheln .kachel .name { font-weight: 600; }
 .auswahl-kacheln .kachel.gewaehlt { border-color: var(--feld); box-shadow: inset 0 4px 0 var(--feld); }
+.auswahl-kacheln .kachel.fehlt { opacity: .5; border-style: dashed; }
+.auswahl-kacheln .kachel.fehlt .name > span { text-decoration: line-through; }
+.kopf-knoepfe { margin: .6rem 0; }
+.karte > .hinweis, .gast-bereich .hinweis { margin: .5rem 0 0; font-size: .85rem; color: var(--gedaempft); }
+.gast-bereich { margin-top: 1rem; }
+.gast-bereich summary { cursor: pointer; font-weight: 600; color: var(--gedaempft); padding: .35rem 0; }
+.gast-bereich .formular-zeile { align-items: end; margin-top: .5rem; }
+
+/* Handy: zwei Kacheln pro Zeile und größere Trefferflächen, sonst bräuchte jede Spielerin eine eigene Zeile. */
+@media (max-width: 600px) {
+  .auswahl-kacheln { grid-template-columns: repeat(auto-fill, minmax(8.25rem, 1fr)); }
+  .auswahl-kacheln .kachel { padding: .6rem .6rem; min-height: 3.25rem; }
+  .auswahl-kacheln .kachel .nr { font-size: 1.5rem; }
+}
 
 .bericht-rahmen { padding: 1.5rem 1rem 3rem; }
 

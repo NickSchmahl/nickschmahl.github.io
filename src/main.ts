@@ -21,9 +21,10 @@ const wurzel = document.querySelector<HTMLDivElement>('#app');
 if (!wurzel) throw new Error('#app fehlt in index.html');
 
 function vonVorn(): void {
-  void zeigeKader(wurzel!, (kader) => {
-    zeigeSpielstart(wurzel!, kader, (spielId) => {
-      void starteErfassung(wurzel!, kader, spielId);
+  void zeigeKader(wurzel!, (stamm) => {
+    // Für das Spiel zählt nur der Spieltagskader, nicht der Stammkader.
+    void zeigeSpielstart(wurzel!, stamm, (spielId, spieltagskader) => {
+      void starteErfassung(wurzel!, spieltagskader, spielId);
     }, vonVorn);
   }, auswerten);
 }
@@ -60,7 +61,8 @@ async function start(): Promise<void> {
   fortsetzenKnopf?.addEventListener('click', async () => {
     fortsetzenKnopf.disabled = true;
     if (verwerfenKnopf) verwerfenKnopf.disabled = true;
-    void starteErfassung(wurzel!, await kaderLaden(), laufend.id);
+    // Spiele aus der Zeit vor dem Spieltagskader haben keinen eigenen Kader gespeichert.
+    void starteErfassung(wurzel!, laufend.kader ?? await kaderLaden(), laufend.id);
   });
   verwerfenKnopf?.addEventListener('click', async () => {
     if (fortsetzenKnopf) fortsetzenKnopf.disabled = true;

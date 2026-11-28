@@ -8,6 +8,8 @@ import {
   spielLaden,
   laufendesSpiel,
   spielBeenden,
+  fehltenMerken,
+  fehltenLaden,
   datenbankLoeschen,
 } from './speicher';
 import type { Ereignis, Spieler } from '../domain/ereignis';
@@ -76,5 +78,23 @@ describe('Speicher: Spiel', () => {
     await ereignisAnhaengen(spiel.id, e(1, 'GT'));
     await spielBeenden();
     expect((await spielLaden(spiel.id))?.ereignisse).toHaveLength(1);
+  });
+});
+
+describe('Speicher: Spieltagskader', () => {
+  it('speichert den Spieltagskader im Spiel', async () => {
+    const spiel = await spielAnlegen('TSV Beispiel', '2026-09-06', KADER);
+    expect((await spielLaden(spiel.id))?.kader).toEqual(KADER);
+  });
+
+  it('lässt den Kader bei Spielen ohne Angabe weg', async () => {
+    const spiel = await spielAnlegen('TSV Beispiel', '2026-09-06');
+    expect((await spielLaden(spiel.id))?.kader).toBeUndefined();
+  });
+
+  it('merkt sich, wer gefehlt hat', async () => {
+    expect(await fehltenLaden()).toEqual([]);
+    await fehltenMerken([3, 8]);
+    expect(await fehltenLaden()).toEqual([3, 8]);
   });
 });

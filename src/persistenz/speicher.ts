@@ -6,6 +6,8 @@ export interface Spiel {
   /** ISO-Datum, JJJJ-MM-TT. */
   datum: string;
   ereignisse: Ereignis[];
+  /** Der Spieltagskader dieses Spiels; fehlt bei Spielen aus der Zeit vor dem Spieltagskader. */
+  kader?: Spieler[];
 }
 
 const DB_NAME = 'handball-tracker';
@@ -76,8 +78,17 @@ export async function kaderLaden(): Promise<Spieler[]> {
   return (await lesen<Spieler[]>(SPEICHER_KADER, 'aktuell')) ?? [];
 }
 
-export async function spielAnlegen(gegner: string, datum: string): Promise<Spiel> {
-  const spiel: Spiel = { id: `${datum}-${Date.now()}`, gegner, datum, ereignisse: [] };
+/** Wer beim letzten Spiel gefehlt hat: Das ist die Voreinstellung für das nächste. */
+export async function fehltenMerken(nummern: readonly number[]): Promise<void> {
+  await schreiben(SPEICHER_META, [...nummern], 'fehlten');
+}
+
+export async function fehltenLaden(): Promise<number[]> {
+  return (await lesen<number[]>(SPEICHER_META, 'fehlten')) ?? [];
+}
+
+export async function spielAnlegen(gegner: string, datum: string, kader?: readonly Spieler[]): Promise<Spiel> {
+  const spiel: Spiel = { id: `${datum}-${Date.now()}`, gegner, datum, ereignisse: [], ...(kader ? { kader: [...kader] } : {}) };
   const db = await datenbank();
   // Spiel-Datensatz und Laufend-Marker in einer Transaktion: entweder landen
   // beide, oder keiner — sonst wäre ein frisch angelegtes Spiel nach einem
