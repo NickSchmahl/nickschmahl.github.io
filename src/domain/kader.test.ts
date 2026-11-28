@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalisiereNummer, pruefeKader, passendeSpieler, startEreignisse, aufstellungsMeldung, pruefeGast, spieltagskader } from './kader';
+import { normalisiereNummer, pruefeKader, passendeSpieler, startEreignisse, aufstellungsMeldung, pruefeGast, spieltagskader, kaderGroessenHinweis } from './kader';
 import type { Spieler } from './ereignis';
 
 const KADER: Spieler[] = [
@@ -161,5 +161,15 @@ describe('Spieltagskader', () => {
     const vorher = structuredClone(KADER);
     spieltagskader(KADER, new Set([7]), [jule]);
     expect(KADER).toEqual(vorher);
+  });
+});
+
+describe('Hinweis zur Kadergröße', () => {
+  it('schweigt bis einschließlich 16', () => {
+    expect(kaderGroessenHinweis(16)).toBeUndefined();
+  });
+
+  it('warnt ab 17 und nennt die Anzahl', () => {
+    expect(kaderGroessenHinweis(17)).toContain('17 Spielerinnen');
   });
 });

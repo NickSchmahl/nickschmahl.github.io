@@ -1,5 +1,5 @@
 import type { Spieler } from '../domain/ereignis';
-import { aufstellungsMeldung, pruefeGast, spieltagskader, startEreignisse } from '../domain/kader';
+import { aufstellungsMeldung, kaderGroessenHinweis, pruefeGast, spieltagskader, startEreignisse } from '../domain/kader';
 import { ereignisAnhaengen, fehltenLaden, fehltenMerken, spielAnlegen } from '../persistenz/speicher';
 import { htmlEscapen } from './kader';
 import { kopfleiste } from './kopf';
@@ -50,6 +50,7 @@ export async function zeigeSpielstart(
           </section>
           <section class="karte">
             <h2 class="abschnitt-titel">Wer ist heute dabei? <b>${dabei.length} dabei</b></h2>
+            ${kaderGroessenHinweis(dabei.length) ? `<p class="warnung">${htmlEscapen(kaderGroessenHinweis(dabei.length)!)}</p>` : ''}
             <div class="knopfzeile kopf-knoepfe">
               <button type="button" class="knopf klein" id="alle">Alle</button>
               <button type="button" class="knopf klein" id="keine">Keine</button>

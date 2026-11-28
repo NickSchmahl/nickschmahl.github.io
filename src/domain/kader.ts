@@ -99,3 +99,12 @@ const AUFSTELLUNG = 7;
 export function aufstellungsMeldung(anzahl: number): string | undefined {
   return anzahl === AUFSTELLUNG ? undefined : `Bitte ${AUFSTELLUNG} Spieler:innen aufstellen.`;
 }
+
+const MAX_SPIELTAGSKADER = 16;
+
+/** Hinweis (kein Verbot), wenn mehr Spielerinnen dabei sind, als der Spielbericht vorsieht; sonst `undefined`. */
+export function kaderGroessenHinweis(anzahl: number): string | undefined {
+  return anzahl > MAX_SPIELTAGSKADER
+    ? `${anzahl} Spielerinnen dabei — im Spielbericht sind höchstens ${MAX_SPIELTAGSKADER} vorgesehen.`
+    : undefined;
+}

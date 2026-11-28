@@ -175,6 +175,7 @@ button.pille { cursor: pointer; }
 .auswahl-kacheln .kachel.fehlt { opacity: .5; border-style: dashed; }
 .auswahl-kacheln .kachel.fehlt .name > span { text-decoration: line-through; }
 .kopf-knoepfe { margin: .6rem 0; }
+.karte > .warnung { margin: .6rem 0 0; padding: .4rem .7rem; font-size: .85rem; font-weight: 600; color: var(--warnung); border: 1.5px solid currentColor; border-radius: var(--radius); }
 .karte > .hinweis, .gast-bereich .hinweis { margin: .5rem 0 0; font-size: .85rem; color: var(--gedaempft); }
 .gast-bereich { margin-top: 1rem; }
 .gast-bereich summary { cursor: pointer; font-weight: 600; color: var(--gedaempft); padding: .35rem 0; }
