@@ -31,11 +31,13 @@ type Endung = 'jsonl' | 'csv' | 'md';
 
 export async function starteErfassung(
   wurzel: HTMLElement,
-  kader: readonly Spieler[],
+  ersatzKader: readonly Spieler[],
   spielId: string,
 ): Promise<void> {
   const spiel = await spielLaden(spielId);
   if (!spiel) throw new Error(`Spiel ${spielId} ist nicht gespeichert`);
+  // Der Kader vom Spielstart gilt, auch nach dem Neuladen; der übergebene nur für alte Spielstände.
+  const kader: readonly Spieler[] = spiel.kader ?? ersatzKader;
 
   let ereignisse: Ereignis[] = [...spiel.ereignisse];
   let puffer: Puffer = LEERER_PUFFER;

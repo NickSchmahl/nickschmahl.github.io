@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { SpielerStatistik } from '../domain/statistik';
-import { kennzahlen, meldungenHtml, strafanzeigen, eigeneZeile, gegenstossZeile, gegnerZeile, tastenhilfe, verlaufText } from './erfassung';
+import { feldUndBank, kennzahlen, meldungenHtml, strafanzeigen, eigeneZeile, gegenstossZeile, gegnerZeile, tastenhilfe, verlaufText } from './erfassung';
 import { ZUSTAND_ANFANG } from '../domain/reduzierer';
 
 const ZEILE: SpielerStatistik = {
@@ -140,5 +140,29 @@ describe('Tastenhilfe', () => {
 
   it('zeigt beim Bearbeiten im Verlauf dessen Tasten', () => {
     expect(tastenhilfe(true, true)).toContain('<kbd>Esc</kbd> zurück zur Eingabe');
+  });
+});
+
+describe('Feld und Bank', () => {
+  const KADER = [
+    { nummer: 7, name: 'Anna', torwart: false },
+    { nummer: 9, name: 'Bea', torwart: false },
+    { nummer: 12, name: 'Cleo', torwart: true },
+  ];
+
+  it('teilt den Kader nach der Feldbesetzung', () => {
+    const { aufDemFeld, bank } = feldUndBank(KADER, [7, 12]);
+    expect(aufDemFeld.map((s) => s.nummer)).toEqual([7, 12]);
+    expect(bank.map((s) => s.nummer)).toEqual([9]);
+  });
+
+  it('zeigt Spielerinnen auf dem Feld, die im Kader fehlen, als „Nr. X"', () => {
+    const { aufDemFeld, bank } = feldUndBank(KADER, [4, 7, 12]);
+    expect(aufDemFeld).toEqual([
+      { nummer: 4, name: 'Nr. 4', torwart: false },
+      KADER[0],
+      KADER[2],
+    ]);
+    expect(bank.map((s) => s.nummer)).toEqual([9]);
   });
 });

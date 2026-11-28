@@ -6,6 +6,12 @@ export interface Spiel {
   /** ISO-Datum, JJJJ-MM-TT. */
   datum: string;
   ereignisse: Ereignis[];
+  /**
+   * Der Kader beim Spielstart. Ein fortgesetztes Spiel nimmt ihn, nicht den
+   * gerade gespeicherten Kader, der inzwischen ein anderer sein kann. Fehlt bei
+   * Spielständen von vor dieser Änderung.
+   */
+  kader?: Spieler[];
 }
 
 const DB_NAME = 'handball-tracker';
@@ -76,8 +82,9 @@ export async function kaderLaden(): Promise<Spieler[]> {
   return (await lesen<Spieler[]>(SPEICHER_KADER, 'aktuell')) ?? [];
 }
 
-export async function spielAnlegen(gegner: string, datum: string): Promise<Spiel> {
+export async function spielAnlegen(gegner: string, datum: string, kader?: readonly Spieler[]): Promise<Spiel> {
   const spiel: Spiel = { id: `${datum}-${Date.now()}`, gegner, datum, ereignisse: [] };
+  if (kader) spiel.kader = [...kader];
   const db = await datenbank();
   // Spiel-Datensatz und Laufend-Marker in einer Transaktion: entweder landen
   // beide, oder keiner — sonst wäre ein frisch angelegtes Spiel nach einem

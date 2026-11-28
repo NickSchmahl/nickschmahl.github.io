@@ -43,6 +43,19 @@ describe('Speicher: Kader', () => {
 });
 
 describe('Speicher: Spiel', () => {
+  it('merkt sich den Kader vom Spielstart, auch wenn danach ein anderer gespeichert wird', async () => {
+    await kaderSpeichern(KADER);
+    const spiel = await spielAnlegen('TSV Beispiel', '2026-09-06', KADER);
+    await kaderSpeichern([{ nummer: 1, name: 'Dana', torwart: true }]);
+    expect((await laufendesSpiel())?.kader).toEqual(KADER);
+    expect((await spielLaden(spiel.id))?.kader).toEqual(KADER);
+  });
+
+  it('legt ein Spiel ohne Kader an wie bisher', async () => {
+    const spiel = await spielAnlegen('TSV Beispiel', '2026-09-06');
+    expect((await spielLaden(spiel.id))?.kader).toBeUndefined();
+  });
+
   it('legt ein Spiel an und merkt es als laufend', async () => {
     const spiel = await spielAnlegen('TSV Beispiel', '2026-09-06');
     const laufend = await laufendesSpiel();

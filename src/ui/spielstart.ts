@@ -69,7 +69,7 @@ export function zeigeSpielstart(
       const aufstellung = aufstellungsMeldung(gewaehlt.size);
       if (aufstellung) return zeichne(aufstellung);
 
-      const spiel = await spielAnlegen(gewaehlterGegner, datum);
+      const spiel = await spielAnlegen(gewaehlterGegner, datum, kader);
       for (const e of startEreignisse([...gewaehlt].sort((a, b) => a - b), new Date().toISOString())) {
         await ereignisAnhaengen(spiel.id, e);
       }

@@ -211,6 +211,22 @@ function verlaufHtml(a: Ansicht): string {
     </aside>`;
 }
 
+/**
+ * Teilt den Kader in Feld und Bank. Wer laut Log auf dem Feld steht, aber im
+ * Kader fehlt, erscheint trotzdem als „Nr. X“, damit ein falscher Kader auffällt
+ * statt Spielerinnen verschwinden zu lassen.
+ */
+export function feldUndBank(kader: readonly Spieler[], nummern: readonly number[]): { aufDemFeld: Spieler[]; bank: Spieler[] } {
+  const bekannt = new Set(kader.map((s) => s.nummer));
+  const fremde = nummern
+    .filter((n) => !bekannt.has(n))
+    .map((n): Spieler => ({ nummer: n, name: `Nr. ${n}`, torwart: false }));
+  return {
+    aufDemFeld: [...kader.filter((s) => nummern.includes(s.nummer)), ...fremde].sort((x, y) => x.nummer - y.nummer),
+    bank: kader.filter((s) => !nummern.includes(s.nummer)),
+  };
+}
+
 export function zeichneErfassung(wurzel: HTMLElement, a: Ansicht): void {
   const werteVon = new Map(a.werte.map((w) => [w.nummer, w]));
   const anzeigen = strafanzeigen(a.zustand.strafen, a.jetztT);
@@ -225,8 +241,7 @@ export function zeichneErfassung(wurzel: HTMLElement, a: Ansicht): void {
       `<span class="strafe">${strafText(anzeige)}</span></button>`;
   };
 
-  const aufDemFeld = a.kader.filter((s) => a.zustand.aufDemFeld.includes(s.nummer));
-  const bank = a.kader.filter((s) => !a.zustand.aufDemFeld.includes(s.nummer));
+  const { aufDemFeld, bank } = feldUndBank(a.kader, a.zustand.aufDemFeld);
   const freiePlaetze = '<div class="frei-platz">Platz frei</div>'.repeat(Math.max(0, 7 - aufDemFeld.length));
   const treffer = a.vorschlaege
     .map((e) => `<button type="button" class="vorschlag" data-aktion="vorschlag" data-code="${e.code}"><code>${e.code}</code>${e.bezeichnung}</button>`)
