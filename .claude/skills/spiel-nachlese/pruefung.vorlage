@@ -1,0 +1,30 @@
+// Nur vorübergehend nach src/zz-pruefung.test.ts kopieren, danach wieder löschen.
+// Aufruf: ALT=<original.jsonl> NEU=<korrigiert.jsonl> npx vitest run src/zz-pruefung.test.ts
+import { readFileSync } from 'node:fs';
+import { it } from 'vitest';
+import { ausJsonl } from './persistenz/export';
+import { reduziere } from './domain/reduzierer';
+import { statistik } from './domain/statistik';
+import { alsUhrzeit } from './eingabe/grammatik';
+
+const dateien = [['ALT', process.env.ALT], ['NEU', process.env.NEU]].filter(([, pfad]) => pfad) as [string, string][];
+
+for (const [name, pfad] of dateien) {
+  it(name, () => {
+    const { spiel, kader } = ausJsonl(readFileSync(pfad, 'utf8'), { kader: [] });
+    const z = reduziere(spiel.ereignisse);
+    const hz = spiel.ereignisse.findIndex((e) => e.typ.toUpperCase() === 'HZ');
+    const halbzeit = hz < 0 ? undefined : reduziere(spiel.ereignisse.slice(0, hz + 1));
+    const aus = (zeile: string) => process.stdout.write(`${name} ${zeile}\n`);
+
+    aus(`Endstand ${z.toreEigen}:${z.toreGegner}` + (halbzeit ? ` (HZ ${halbzeit.toreEigen}:${halbzeit.toreGegner})` : ''));
+    for (const h of z.hinweise) {
+      const e = spiel.ereignisse.find((x) => x.seq === h.seq);
+      aus(`  Hinweis ${alsUhrzeit(e?.t ?? 0)} seq ${h.seq} ${e?.typ ?? ''}${e?.spieler ?? ''}: ${h.text}`);
+    }
+    for (const s of statistik(spiel.ereignisse, kader, z.t)) {
+      if (s.einsatzzeit === 0 && s.tore === 0) continue;
+      aus(`  ${String(s.nummer).padStart(2)} ${s.name.padEnd(10)} ${alsUhrzeit(s.einsatzzeit)}  Tore ${s.tore}/${s.wuerfe}  7m ${s.siebenmeterTore}/${s.siebenmeterVersuche}  ±${s.plusMinus}`);
+    }
+  });
+}
