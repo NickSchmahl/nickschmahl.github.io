@@ -22,6 +22,24 @@ for (const [name, pfad] of dateien) {
       const e = spiel.ereignisse.find((x) => x.seq === h.seq);
       aus(`  Hinweis ${alsUhrzeit(e?.t ?? 0)} seq ${h.seq} ${e?.typ ?? ''}${e?.spieler ?? ''}: ${h.text}`);
     }
+    // Halbzeit bei 30:00, nichts über die Grenzen hinaus, Kader passt zum Log.
+    if (hz < 0) aus('  Prüfung: kein HZ');
+    else {
+      const hzT = spiel.ereignisse[hz]!.t;
+      if (hzT !== 1800) aus(`  Prüfung: HZ bei ${alsUhrzeit(hzT)} statt 30:00`);
+      const vorher = spiel.ereignisse.slice(0, hz).filter((e) => e.t > 1800).length;
+      const nachher = spiel.ereignisse.slice(hz + 1).filter((e) => e.t < 1800).length;
+      if (vorher) aus(`  Prüfung: ${vorher} Ereignisse der 1. Halbzeit nach 30:00`);
+      if (nachher) aus(`  Prüfung: ${nachher} Ereignisse der 2. Halbzeit vor 30:00`);
+    }
+    const spaet = spiel.ereignisse.filter((e) => e.t > 3600).length;
+    if (spaet) aus(`  Prüfung: ${spaet} Ereignisse nach 60:00`);
+    const imLog = new Set(spiel.ereignisse.flatMap((e) => [e.spieler, e.ein]).filter((n): n is number => n !== undefined));
+    const imKader = new Set(kader.map((s) => s.nummer));
+    const fehlen = [...imLog].filter((n) => !imKader.has(n)).sort((a, b) => a - b);
+    const ungenutzt = [...imKader].filter((n) => !imLog.has(n)).sort((a, b) => a - b);
+    if (fehlen.length) aus(`  Prüfung: im Log, aber nicht im Kader: ${fehlen.join(', ')}`);
+    if (ungenutzt.length) aus(`  Prüfung: im Kader ohne Ereignis: ${ungenutzt.join(', ')}`);
     for (const s of statistik(spiel.ereignisse, kader, z.t)) {
       if (s.einsatzzeit === 0 && s.tore === 0) continue;
       aus(`  ${String(s.nummer).padStart(2)} ${s.name.padEnd(10)} ${alsUhrzeit(s.einsatzzeit)}  Tore ${s.tore}/${s.wuerfe}  7m ${s.siebenmeterTore}/${s.siebenmeterVersuche}  ±${s.plusMinus}`);
