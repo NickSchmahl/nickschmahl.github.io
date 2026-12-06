@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { SpielerStatistik } from '../domain/statistik';
-import { feldUndBank, kennzahlen, meldungenHtml, strafanzeigen, eigeneZeile, gegenstossZeile, gegnerZeile, tastenhilfe, verlaufText } from './erfassung';
+import { feldUndBank, kachelwertKnopf, kennzahlen, meldungenHtml, uhrStatus, strafanzeigen, eigeneZeile, gegenstossZeile, gegnerZeile, tastenhilfe, verlaufText } from './erfassung';
 import { ZUSTAND_ANFANG } from '../domain/reduzierer';
 
 const ZEILE: SpielerStatistik = {
@@ -42,11 +42,41 @@ describe('Meldungen im Kopf', () => {
     expect(html).toContain('Wechsel zählen zum Anpfiff');
     expect(html.endsWith('<span class="pille schlecht">Nr. 7 · 01:00</span>')).toBe(true);
   });
+
+  it('bietet nach Ablauf der Zeit den Abschnittswechsel an, vor allem anderen', () => {
+    const html = meldungenHtml(strafanzeigen([{ spieler: 7, endeT: 1900 }], 1800), false, true);
+    expect(html.startsWith('<button type="button" class="pille hinweis" data-aktion="abschnitt-wechseln"')).toBe(true);
+    expect(html).toContain('<kbd>H</kbd><kbd>Z</kbd>');
+    expect(html.endsWith('<span class="pille schlecht">Nr. 7 · 01:40</span>')).toBe(true);
+  });
+});
+
+describe('Status der Uhr', () => {
+  it('sagt, ob die Uhr läuft, steht oder die Zeit abgelaufen ist', () => {
+    expect(uhrStatus({ uhrLaeuft: true, abgelaufen: false })).toBe('läuft');
+    expect(uhrStatus({ uhrLaeuft: false, abgelaufen: false })).toBe('Uhr steht');
+    expect(uhrStatus({ uhrLaeuft: true, abgelaufen: true })).toBe('Zeit abgelaufen');
+    expect(uhrStatus({ uhrLaeuft: false, abgelaufen: true })).toBe('Zeit abgelaufen');
+  });
 });
 
 describe('Kennzahlen der Kachel', () => {
-  it('zeigt Tore, Siebenmeter, Zeit und Plus/Minus', () => {
+  it('zeigt Tore, Siebenmeter, Zeit und den Leistungsindex je 60 Minuten', () => {
+    // (4 Tore − 2 Fehlwürfe) in 12:30 → 2 / 750 s × 3600 s = 9,6
     expect(kennzahlen(ZEILE)).toEqual([
+      { titel: 'Tore', wert: '4/6' },
+      { titel: '7m', wert: '–' },
+      { titel: 'Zeit', wert: '12:30' },
+      { titel: 'Index', wert: '+9,6' },
+    ]);
+  });
+
+  it('lässt den Index unter fünf Minuten Einsatz offen', () => {
+    expect(kennzahlen({ ...ZEILE, einsatzzeit: 299 })[3]).toEqual({ titel: 'Index', wert: '–' });
+  });
+
+  it('zeigt auf Wunsch das Plus/Minus statt des Index', () => {
+    expect(kennzahlen(ZEILE, 'plusminus')).toEqual([
       { titel: 'Tore', wert: '4/6' },
       { titel: '7m', wert: '–' },
       { titel: 'Zeit', wert: '12:30' },
@@ -69,6 +99,11 @@ describe('Kennzahlen der Kachel', () => {
 
   it('bleibt ohne Statistik leer', () => {
     expect(kennzahlen(undefined)).toEqual([]);
+  });
+
+  it('beschriftet den Umschalter mit dem gezeigten und dem anderen Wert', () => {
+    expect(kachelwertKnopf('index')).toContain('>Index ⇄ +/−</button>');
+    expect(kachelwertKnopf('plusminus')).toContain('>+/− ⇄ Index</button>');
   });
 });
 

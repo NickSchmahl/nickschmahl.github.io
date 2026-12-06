@@ -1,13 +1,15 @@
 import type { Ereignis, Katalogeintrag, Spieler } from '../domain/ereignis';
 import { PARADEN, findeEintrag } from '../domain/katalog';
 import type { Strafe, Zustand } from '../domain/reduzierer';
+import { leistungsindex } from '../domain/statistik';
 import type { SpielerStatistik, Teamstatistik } from '../domain/statistik';
 import type { Puffer } from '../eingabe/grammatik';
 import { POSITIONEN, POSITIONEN_KURZ, alsUhrzeit } from '../eingabe/grammatik';
 import { NOTIZ_CODE } from '../eingabe/notiz';
-import { htmlEscapen } from '../bericht/html';
+import { dezimal, htmlEscapen } from '../bericht/html';
 import { logoHtml } from '../design/logo';
 import { themaKnopfHtml } from './thema';
+import type { Kachelwert } from './kachelwert';
 import { auffaelligeEintraege, verlaufszeilen } from './verlauf';
 import type { Auswahl, Verlaufszeile } from './verlauf';
 
@@ -20,6 +22,10 @@ export interface Ansicht {
   jetztT: number;
   uhrLaeuft: boolean;
   abschnitt: number;
+  /** Die Spielzeit des Abschnitts ist um, die Uhr steht am Abschnittsende. */
+  abgelaufen: boolean;
+  /** Leistungsindex oder Plus/Minus als vierter Wert der Feldspielerinnen. */
+  kachelwert: Kachelwert;
   puffer: Puffer;
   klartextZeile: string;
   /** Trikotnummern, die zur bisherigen Ziffernfolge passen. */
@@ -67,13 +73,20 @@ export function tastenhilfe(auswahl: boolean, positionGefragt: boolean): string 
   return '<span><kbd>⏎</kbd> buchen</span><span><kbd>Leertaste</kbd> Uhr</span><span><kbd>#</kbd> Notiz</span><span><kbd>Esc</kbd> Verlauf bearbeiten</span><span><kbd>Strg</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd> rückgängig</span>';
 }
 
+const ABSCHNITTSWECHSEL_HINWEIS =
+  '<button type="button" class="pille hinweis" data-aktion="abschnitt-wechseln" title="Klick oder HZ ⏎ bucht den Abschnittswechsel">' +
+  'Zeit abgelaufen · Abschnittswechsel? <kbd>H</kbd><kbd>Z</kbd> <kbd>⏎</kbd></button>';
+
 const AUFSTELLUNG_HINWEIS =
   '<button type="button" class="pille hinweis" data-aktion="aufstellung-schliessen" title="Tab oder Klick schließt die Aufstellung">' +
   'Aufstellung nach der Pause offen · Wechsel zählen zum Anpfiff · <kbd>Tab</kbd> fertig</button>';
 
-/** Die Pillen im Kopf: offene Aufstellung nach der Pause, laufende Strafen mit Restzeit, abgelaufene als „darf rein". */
-export function meldungenHtml(anzeigen: readonly Strafanzeige[], aufstellungOffen = false): string {
-  return (aufstellungOffen ? AUFSTELLUNG_HINWEIS : '') + anzeigen
+/**
+ * Die Pillen im Kopf: der angebotene Abschnittswechsel nach Ablauf der Zeit,
+ * offene Aufstellung nach der Pause, laufende Strafen mit Restzeit, abgelaufene als „darf rein".
+ */
+export function meldungenHtml(anzeigen: readonly Strafanzeige[], aufstellungOffen = false, abgelaufen = false): string {
+  return (abgelaufen ? ABSCHNITTSWECHSEL_HINWEIS : '') + (aufstellungOffen ? AUFSTELLUNG_HINWEIS : '') + anzeigen
     .map((s) => (s.frei
       ? `<span class="pille gut">Nr. ${s.nummer} darf rein</span>`
       : `<span class="pille schlecht">Nr. ${s.nummer} · ${alsUhrzeit(s.rest)}</span>`))
@@ -100,8 +113,13 @@ export interface Kennzahl {
   wert: string;
 }
 
-/** Die vier Werte unter der Kachel; die Torhüterin zeigt Paraden und Gegentore statt Würfen. */
-export function kennzahlen(w: SpielerStatistik | undefined): Kennzahl[] {
+/**
+ * Die vier Werte unter der Kachel; die Torhüterin zeigt Paraden und Gegentore statt Würfen.
+ * Der vierte Wert ist bei Feldspielerinnen wahlweise der Leistungsindex je 60 Minuten
+ * („–“ unter fünf Minuten Einsatz) oder das Plus/Minus. Die Torhüterin behält das
+ * Plus/Minus: Der Index zählt keine Paraden und sagte über sie nichts.
+ */
+export function kennzahlen(w: SpielerStatistik | undefined, kachelwert: Kachelwert = 'index'): Kennzahl[] {
   if (!w) return [];
   const zeit = { titel: 'Zeit', wert: alsUhrzeit(w.einsatzzeit) };
   const plusMinus = { titel: '+/−', wert: `${w.plusMinus > 0 ? '+' : ''}${w.plusMinus}` };
@@ -118,12 +136,17 @@ export function kennzahlen(w: SpielerStatistik | undefined): Kennzahl[] {
     { titel: 'Tore', wert: `${w.tore}/${w.wuerfe}` },
     { titel: '7m', wert: w.siebenmeterVersuche > 0 ? `${w.siebenmeterTore}/${w.siebenmeterVersuche}` : '–' },
     zeit,
-    plusMinus,
+    kachelwert === 'index' ? indexKennzahl(w) : plusMinus,
   ];
 }
 
-function kennzahlenHtml(w: SpielerStatistik | undefined): string {
-  return kennzahlen(w).map((k) => `<span class="kennzahl"><small>${k.titel}</small>${k.wert}</span>`).join('');
+function indexKennzahl(w: SpielerStatistik): Kennzahl {
+  const x = leistungsindex(w);
+  return { titel: 'Index', wert: x === null ? '–' : dezimal(x) };
+}
+
+function kennzahlenHtml(w: SpielerStatistik | undefined, kachelwert: Kachelwert): string {
+  return kennzahlen(w, kachelwert).map((k) => `<span class="kennzahl"><small>${k.titel}</small>${k.wert}</span>`).join('');
 }
 
 /** Würfe und Quote der eigenen Mannschaft; die Quote fehlt, solange niemand geworfen hat. */
@@ -227,6 +250,23 @@ export function feldUndBank(kader: readonly Spieler[], nummern: readonly number[
   };
 }
 
+/** Der Uhr-Knopf ist gedämpft, sobald die Zeit nicht weiterläuft: angehalten oder abgelaufen. */
+function uhrKlassen(a: Ansicht): string {
+  return a.uhrLaeuft && !a.abgelaufen ? 'uhr' : 'uhr steht';
+}
+
+export function uhrStatus(a: Pick<Ansicht, 'uhrLaeuft' | 'abgelaufen'>): string {
+  if (a.abgelaufen) return 'Zeit abgelaufen';
+  return a.uhrLaeuft ? 'läuft' : 'Uhr steht';
+}
+
+/** Schaltet den vierten Wert der Kacheln um; beschriftet mit dem, was gerade zu sehen ist. */
+export function kachelwertKnopf(w: Kachelwert): string {
+  const jetzt = w === 'index' ? 'Index' : '+/−';
+  const sonst = w === 'index' ? '+/−' : 'Index';
+  return `<button type="button" class="pille kachelwert" data-aktion="kachelwert" title="Auf den Kacheln ${sonst} statt ${jetzt} zeigen">${jetzt} ⇄ ${sonst}</button>`;
+}
+
 export function zeichneErfassung(wurzel: HTMLElement, a: Ansicht): void {
   const werteVon = new Map(a.werte.map((w) => [w.nummer, w]));
   const anzeigen = strafanzeigen(a.zustand.strafen, a.jetztT);
@@ -237,7 +277,7 @@ export function zeichneErfassung(wurzel: HTMLElement, a: Ansicht): void {
     return `<button type="button" class="${kachelKlassen(a, s, anzeige)}" data-aktion="nummer" data-nr="${s.nummer}">` +
       `<span class="nr">${s.nummer}</span>` +
       `<span class="name"><span>${htmlEscapen(s.name)}</span>${s.torwart ? '<em>TW</em>' : ''}</span>` +
-      `<span class="kennzahlen">${kennzahlenHtml(werteVon.get(s.nummer))}</span>` +
+      `<span class="kennzahlen">${kennzahlenHtml(werteVon.get(s.nummer), a.kachelwert)}</span>` +
       `<span class="strafe">${strafText(anzeige)}</span></button>`;
   };
 
@@ -258,8 +298,8 @@ export function zeichneErfassung(wurzel: HTMLElement, a: Ansicht): void {
     <div class="erfassung">
       <header class="erfassung-kopf">
         ${logoHtml()}
-        <button type="button" class="uhr${a.uhrLaeuft ? '' : ' steht'}" data-aktion="uhr" id="uhrzeit" title="Uhr starten oder anhalten (Leertaste)">
-          <span class="zeit">${alsUhrzeit(a.jetztT)}</span><small class="uhr-status">${a.uhrLaeuft ? 'läuft' : 'Uhr steht'}</small>
+        <button type="button" class="${uhrKlassen(a)}" data-aktion="uhr" id="uhrzeit" title="Uhr starten oder anhalten (Leertaste)">
+          <span class="zeit">${alsUhrzeit(a.jetztT)}</span><small class="uhr-status">${uhrStatus(a)}</small>
         </button>
         <div class="stand"><span>${a.zustand.toreEigen}</span><span class="trenner">:</span><span class="gegner-tore">${a.zustand.toreGegner}</span></div>
         <div class="spielinfo">
@@ -267,7 +307,7 @@ export function zeichneErfassung(wurzel: HTMLElement, a: Ansicht): void {
           <span class="wurfzeilen"><span class="eigene-wuerfe">${eigeneZeile(a.zustand, a.team)}</span><span>${gegnerZeile(a.zustand)}</span></span>
           <span>${gegenstossZeile(a.team)}</span>
         </div>
-        <div class="meldungen" id="meldungen">${meldungenHtml(anzeigen, a.aufstellungOffen)}</div>
+        <div class="meldungen" id="meldungen">${meldungenHtml(anzeigen, a.aufstellungOffen, a.abgelaufen)}</div>
         <nav class="kopf-knoepfe">
           <button type="button" class="knopf" data-aktion="auswertung">Auswertung</button>
           <details class="menue">
@@ -284,7 +324,7 @@ export function zeichneErfassung(wurzel: HTMLElement, a: Ansicht): void {
 
       <main class="spielflaeche">
         <section class="bereich">
-          <h2 class="abschnitt-titel">Auf dem Feld <b>${aufDemFeld.length}/7</b></h2>
+          <h2 class="abschnitt-titel">Auf dem Feld <b>${aufDemFeld.length}/7</b>${kachelwertKnopf(a.kachelwert)}</h2>
           <div class="kacheln auf-feld">${aufDemFeld.map(kachel).join('')}${freiePlaetze}</div>
         </section>
         <section class="bereich">
@@ -307,6 +347,20 @@ export function zeichneErfassung(wurzel: HTMLElement, a: Ansicht): void {
   if (liste) liste.scrollTop = scroll;
 }
 
+/** Das zuletzt geschriebene HTML je Element; siehe `ersetzen`. */
+const geschrieben = new WeakMap<Element, string>();
+
+/**
+ * Schreibt nur, wenn sich etwas geändert hat. Sonst tauschte der Takt alle
+ * 250 ms die Knöpfe aus, und ein Klick, dessen Drücken und Loslassen ein
+ * Austausch trennt, ginge verloren — etwa auf die Pille zum Abschnittswechsel.
+ */
+function ersetzen(element: Element, html: string): void {
+  if (geschrieben.get(element) === html) return;
+  element.innerHTML = html;
+  geschrieben.set(element, html);
+}
+
 /**
  * Der Sekundentakt schreibt nur die Stellen fort, die von der Spielzeit
  * abhängen. Würde er wie eine Eingabe alles neu zeichnen, verlöre der Verlauf
@@ -317,13 +371,13 @@ export function aktualisiereZeit(wurzel: HTMLElement, a: Ansicht): void {
   if (!uhr) return; // noch nichts gezeichnet
   const zeit = uhr.querySelector('.zeit');
   if (zeit) zeit.textContent = alsUhrzeit(a.jetztT);
-  uhr.classList.toggle('steht', !a.uhrLaeuft);
+  uhr.className = uhrKlassen(a);
   const status = uhr.querySelector('.uhr-status');
-  if (status) status.textContent = a.uhrLaeuft ? 'läuft' : 'Uhr steht';
+  if (status) status.textContent = uhrStatus(a);
 
   const anzeigen = strafanzeigen(a.zustand.strafen, a.jetztT);
   const meldungen = wurzel.querySelector('#meldungen');
-  if (meldungen) meldungen.innerHTML = meldungenHtml(anzeigen, a.aufstellungOffen);
+  if (meldungen) ersetzen(meldungen, meldungenHtml(anzeigen, a.aufstellungOffen, a.abgelaufen));
 
   const anzeigeVon = new Map(anzeigen.map((s) => [s.nummer, s]));
   const werteVon = new Map(a.werte.map((w) => [w.nummer, w]));
@@ -336,6 +390,6 @@ export function aktualisiereZeit(wurzel: HTMLElement, a: Ansicht): void {
     const strafe = kachel.querySelector('.strafe');
     if (strafe) strafe.textContent = strafText(anzeige);
     const zahlen = kachel.querySelector('.kennzahlen');
-    if (zahlen) zahlen.innerHTML = kennzahlenHtml(werteVon.get(s.nummer));
+    if (zahlen) ersetzen(zahlen, kennzahlenHtml(werteVon.get(s.nummer), a.kachelwert));
   }
 }

@@ -7,6 +7,8 @@ import {
   umschalten,
   korrigieren,
   abschnittWechseln,
+  abschnittsende,
+  abgelaufen,
 } from './uhr';
 
 const T0 = 1_000_000_000_000;
@@ -54,5 +56,40 @@ describe('Uhr', () => {
     expect(u.abschnitt).toBe(2);
     expect(u.laeuft).toBe(false);
     expect(spielzeit(u, T0 + 3_000_000)).toBe(1800);
+  });
+
+  it('kennt das Ende jedes Abschnitts, auch in der Verlängerung', () => {
+    expect([1, 2, 3, 4].map(abschnittsende)).toEqual([1800, 3600, 3900, 4200]);
+  });
+
+  it('bleibt am Ende der ersten Halbzeit bei 30:00 stehen', () => {
+    const u = korrigieren(starten(UHR_ANFANG, T0), 1790, T0);
+    expect(spielzeit(u, T0 + 9_000)).toBe(1799);
+    expect(abgelaufen(u, T0 + 9_000)).toBe(false);
+    expect(spielzeit(u, T0 + 60_000)).toBe(1800);
+    expect(abgelaufen(u, T0 + 60_000)).toBe(true);
+  });
+
+  it('friert beim Anhalten nach Ablauf das Abschnittsende ein', () => {
+    const u = anhalten(korrigieren(starten(UHR_ANFANG, T0), 1790, T0), T0 + 60_000);
+    expect(u.basisT).toBe(1800);
+    expect(abgelaufen(u, T0 + 90_000)).toBe(true);
+  });
+
+  it('läuft auch nach erneutem Start nicht über das Abschnittsende', () => {
+    const u = starten({ ...UHR_ANFANG, basisT: 1800 }, T0);
+    expect(spielzeit(u, T0 + 30_000)).toBe(1800);
+  });
+
+  it('läuft in der zweiten Halbzeit bis 60:00', () => {
+    const u = starten({ ...UHR_ANFANG, basisT: 1800, abschnitt: 2 }, T0);
+    expect(spielzeit(u, T0 + 600_000)).toBe(2400);
+    expect(spielzeit(u, T0 + 4_000_000)).toBe(3600);
+  });
+
+  it('läuft weiter, wenn die Uhr ausdrücklich über das Abschnittsende korrigiert wurde', () => {
+    const u = korrigieren(starten(UHR_ANFANG, T0), 1810, T0);
+    expect(spielzeit(u, T0 + 5_000)).toBe(1815);
+    expect(abgelaufen(u, T0 + 5_000)).toBe(false);
   });
 });

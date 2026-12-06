@@ -20,3 +20,8 @@ export function alsDatum(iso: string): string {
 export function prozent(anteil: number | null): string {
   return anteil === null ? '–' : `${Math.round(anteil * 100)} %`;
 }
+
+/** Eine Kennzahl mit einer Nachkommastelle, Komma und Vorzeichen, etwa „+2,4“. */
+export function dezimal(x: number): string {
+  return (x > 0 ? '+' : '') + x.toFixed(1).replace('.', ',');
+}
