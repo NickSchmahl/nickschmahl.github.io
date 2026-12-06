@@ -82,7 +82,7 @@ describe('Export: JSONL', () => {
 describe('Export: CSV', () => {
   it('beginnt mit der Kopfzeile', () => {
     expect(alsCsv([ZEILE]).split('\n')[0]).toBe(
-      'Nummer;Name;Torwart;Einsatzzeit;Tore;Wuerfe;Wurfquote;7m-Tore;7m-Versuche;Gegenstoss-Tore;Gegenstoss-Wuerfe;Technische Fehler;Ballverluste;Ballgewinne;Bloecke;Paraden;Paraden Gegenstoss;Gegentore im Einsatz;Zeitstrafen;Gelbe Karten;Rote Karten;Plus/Minus;Leistungsindex',
+      'Nummer;Name;Torwart;Einsatzzeit;Tore;Wuerfe;Wurfquote;7m-Tore;7m-Versuche;Gegenstoss-Tore;Gegenstoss-Wuerfe;Technische Fehler;Ballverluste;Fehlpaesse;Nicht gefangen;Ballgewinne;Bloecke;Paraden;Paraden Gegenstoss;Gegentore im Einsatz;Zeitstrafen;Gelbe Karten;Rote Karten;Plus/Minus;Leistungsindex',
     );
   });
 
@@ -106,6 +106,11 @@ describe('Export: CSV', () => {
   it('zählt alle Paradenarten zusammen und die beim Gegenstoß noch einmal getrennt', () => {
     const tw = { ...ZEILE, zaehler: { P: 5, PS: 1, PG: 2 } };
     expect(alsCsv([tw]).split('\n')[1]).toContain(';8;2;12;');
+  });
+
+  it('zählt alle Ballverluste zusammen und Fehlpass und nicht gefangen noch einmal getrennt', () => {
+    const z = { ...ZEILE, zaehler: { BV: 1, BVP: 2, BVF: 3, BG: 4 } };
+    expect(alsCsv([z]).split('\n')[1]).toContain(';3;6;2;3;4;');
   });
 
   it('schreibt den Leistungsindex je 60 Minuten ans Ende', () => {

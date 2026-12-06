@@ -28,6 +28,16 @@ describe('Katalog', () => {
     expect(codes).toEqual(['T', 'TA', 'TD', 'TF', 'TG', 'TS']);
   });
 
+  it('führt Fehlpass und nicht gefangen als Unterarten des Ballverlusts unter BV', () => {
+    expect(findeEintrag('BVP')?.bezeichnung).toBe('Fehlpass');
+    expect(findeEintrag('BVF')?.bezeichnung).toBe('Ball nicht gefangen');
+    for (const code of ['BVP', 'BVF']) {
+      expect(findeEintrag(code)?.wirkung).toBe('zaehler');
+      expect(findeEintrag(code)?.brauchtSpieler).toBe(true);
+    }
+    expect(eintraegeMitPraefix('BV').map((e) => e.code)).toEqual(['BV', 'BVF', 'BVP']);
+  });
+
   it('liefert bei leerem Präfix den ganzen Katalog', () => {
     expect(eintraegeMitPraefix('')).toHaveLength(KATALOG.length);
   });

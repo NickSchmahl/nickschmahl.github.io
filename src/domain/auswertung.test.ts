@@ -84,6 +84,8 @@ describe('Kennzahlen je Abschnitt', () => {
       e('SF', 130, { spieler: 7 }),
       e('TF', 140, { spieler: 7 }),
       e('BV', 150, { spieler: 7 }),
+      e('BVP', 151, { spieler: 7 }),
+      e('BVF', 152, { spieler: 7 }),
       e('P', 160, { spieler: 1 }),
       e('GT', 170),
       e('HZ', 1800),
@@ -95,7 +97,7 @@ describe('Kennzahlen je Abschnitt', () => {
     expect(abschnitte[0]).toEqual({
       tore: 2, feldtore: 1, feldwuerfe: 2, quote: 0.5,
       siebenmeterTore: 1, siebenmeterVersuche: 2,
-      technischeFehler: 1, ballverluste: 1, paraden: 1, zeitstrafen: 0, gegentore: 1,
+      technischeFehler: 1, ballverluste: 3, fehlpaesse: 1, nichtGefangen: 1, paraden: 1, zeitstrafen: 0, gegentore: 1,
     });
     expect(abschnitte[1]).toMatchObject({ tore: 1, feldtore: 1, feldwuerfe: 1, quote: 1, zeitstrafen: 1 });
     expect(gesamt).toMatchObject({ tore: 3, feldtore: 2, feldwuerfe: 3, gegentore: 1, zeitstrafen: 1 });
@@ -215,6 +217,11 @@ describe('Phasen', () => {
     expect(p.map((x) => [x.von, x.bis])).toEqual([[0, 600], [600, 1200], [1200, 1800]]);
     expect(p[0]).toMatchObject({ tore: 2, gegentore: 3, wuerfe: 4, fehler: 1 });
     expect(p[1]).toMatchObject({ tore: 1, gegentore: 0, wuerfe: 1, fehler: 0 });
+  });
+
+  it('zählt Fehlpass und nicht gefangen als Fehler', () => {
+    const p = phasen([e('I', 0, { spieler: 7 }), e('BVP', 10, { spieler: 7 }), e('BVF', 20, { spieler: 7 }), e('HZ', 1200)]);
+    expect(p[0]?.fehler).toBe(2);
   });
 
   it('legt ein Ereignis genau auf der Grenze in den folgenden Block', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { leistungsindex, statistik, teamstatistik } from './statistik';
+import { ballverluste, leistungsindex, statistik, teamstatistik } from './statistik';
 import type { Ereignis, Spieler } from './ereignis';
 
 let seq = 0;
@@ -222,6 +222,16 @@ describe('Statistik: Leistungsindex', () => {
       e('TF', 30, { spieler: 7 }), e('TD', 40, { spieler: 7 }), e('TA', 50, { spieler: 7 }),
     ], KADER, 3600);
     expect(leistungsindex(von(s, 7))).toBeCloseTo(-5);
+  });
+
+  it('zieht Fehlpass und nicht gefangen als Ballverluste ab', () => {
+    const s = statistik([
+      e('I', 0, { spieler: 7 }),
+      e('BV', 10, { spieler: 7 }), e('BVP', 20, { spieler: 7 }), e('BVF', 30, { spieler: 7 }),
+    ], KADER, 3600);
+    expect(von(s, 7).zaehler).toMatchObject({ BV: 1, BVP: 1, BVF: 1 });
+    expect(ballverluste(von(s, 7))).toBe(3);
+    expect(leistungsindex(von(s, 7))).toBeCloseTo(-3);
   });
 
   it('bleibt unter fünf Minuten Einsatz offen', () => {

@@ -3,7 +3,7 @@ import { gegnerJeAbschnitt, wurfbild } from '../domain/auswertung';
 import type { Gegnerkennzahlen, Torbilanz } from '../domain/auswertung';
 import type { Zustand } from '../domain/reduzierer';
 import type { SpielerStatistik } from '../domain/statistik';
-import { leistungsindex, teamstatistik } from '../domain/statistik';
+import { ballverluste, leistungsindex, teamstatistik } from '../domain/statistik';
 import { PARADEN, findeEintrag } from '../domain/katalog';
 import { POSITIONEN, alsUhrzeit } from '../eingabe/grammatik';
 import { NOTIZ_CODE, notizen } from '../eingabe/notiz';
@@ -58,7 +58,7 @@ export function ausJsonl(text: string, ersatz: JsonlErsatz): { spiel: Spiel; kad
 
 const CSV_KOPF = [
   'Nummer', 'Name', 'Torwart', 'Einsatzzeit', 'Tore', 'Wuerfe', 'Wurfquote',
-  '7m-Tore', '7m-Versuche', 'Gegenstoss-Tore', 'Gegenstoss-Wuerfe', 'Technische Fehler', 'Ballverluste', 'Ballgewinne',
+  '7m-Tore', '7m-Versuche', 'Gegenstoss-Tore', 'Gegenstoss-Wuerfe', 'Technische Fehler', 'Ballverluste', 'Fehlpaesse', 'Nicht gefangen', 'Ballgewinne',
   'Bloecke', 'Paraden', 'Paraden Gegenstoss', 'Gegentore im Einsatz', 'Zeitstrafen', 'Gelbe Karten',
   'Rote Karten', 'Plus/Minus', 'Leistungsindex',
 ];
@@ -82,7 +82,9 @@ export function alsCsv(zeilen: readonly SpielerStatistik[]): string {
       zeile.gegenstossTore,
       zeile.gegenstossWuerfe,
       zeile.technischeFehler,
-      z(zeile, 'BV'),
+      ballverluste(zeile),
+      z(zeile, 'BVP'),
+      z(zeile, 'BVF'),
       z(zeile, 'BG'),
       z(zeile, 'B'),
       PARADEN.reduce((summe, code) => summe + z(zeile, code), 0),

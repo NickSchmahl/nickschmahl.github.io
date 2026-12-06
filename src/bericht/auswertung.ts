@@ -124,7 +124,7 @@ function bilanzAbschnitt(werte: readonly SpielerStatistik[], nameVon: (n: number
     <thead><tr><th></th><th class="zahl">Einsatz</th><th class="zahl">Tore für</th><th class="zahl">Gegentore</th><th class="zahl">+/−</th><th class="zahl">+/− je 60 min</th><th class="zahl">Leistungsindex</th></tr></thead>
     <tbody>${zeilen}</tbody>
   </table>
-  <p class="hinweis">Tore für und gegen, während die Spielerin auf dem Feld stand. Je 60 Minuten erst ab fünf Minuten Einsatz. Leistungsindex je 60 Minuten: Tore − Fehlwürfe − technische Fehler − Ballverluste − 7m verursacht + Ballgewinne + 7m herausgeholt, jeweils mit Siebenmetern.</p>`;
+  <p class="hinweis">Tore für und gegen, während die Spielerin auf dem Feld stand. Je 60 Minuten erst ab fünf Minuten Einsatz. Leistungsindex je 60 Minuten: Tore − Fehlwürfe − technische Fehler − Ballverluste (mit Fehlpass und nicht gefangen) − 7m verursacht + Ballgewinne + 7m herausgeholt, jeweils mit Siebenmetern.</p>`;
 }
 
 function kopf(spiel: Spielbericht, endstand: string, hinweise: { t: number; text: string }[]): string {
@@ -164,6 +164,8 @@ function kennzahlenTabelle(abschnitte: Teamkennzahlen[], gesamt: Teamkennzahlen)
       ${zeile('Siebenmeter (Tore/Versuche)', (k) => `${k.siebenmeterTore}/${k.siebenmeterVersuche}`)}
       ${zeile('Technische Fehler', (k) => String(k.technischeFehler))}
       ${zeile('Ballverluste', (k) => String(k.ballverluste))}
+      ${zeile('davon Fehlpass', (k) => String(k.fehlpaesse))}
+      ${zeile('davon nicht gefangen', (k) => String(k.nichtGefangen))}
       ${zeile('Paraden', (k) => String(k.paraden))}
       ${zeile('Zeitstrafen', (k) => String(k.zeitstrafen))}
       ${zeile('Gegentore', (k) => String(k.gegentore))}
@@ -214,7 +216,7 @@ function phasenAbschnitt(ereignisse: readonly Ereignis[]): string {
       `<tr><td>${minute(x.von)}–${minute(x.bis)}</td>${zahl(x.tore)}${zahl(x.gegentore)}${zahl(x.wuerfe)}${zahl(x.fehler)}</tr>`).join('')}
     </tbody>
   </table>
-  <p class="hinweis">Fehler = technische Fehler und Ballverluste. Würfe einschließlich Siebenmeter.</p>`;
+  <p class="hinweis">Fehler = technische Fehler und Ballverluste, Fehlpass und nicht gefangen eingeschlossen. Würfe einschließlich Siebenmeter.</p>`;
 }
 
 function aufstellungenAbschnitt(ereignisse: readonly Ereignis[], nameVon: (n: number) => string): string {
