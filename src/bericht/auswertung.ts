@@ -11,7 +11,7 @@ import type { SpielerStatistik } from '../domain/statistik';
 import { POSITIONEN, alsUhrzeit } from '../eingabe/grammatik';
 import { notizen } from '../eingabe/notiz';
 import { einsatzleiste, phasenbalken, verlaufskurve, wurfbildFeld } from './diagramme';
-import { alsDatum, htmlEscapen, prozent } from './html';
+import { alsDatum, dezimal, htmlEscapen, prozent } from './html';
 import TOKENS_CSS from '../design/tokens.css?raw';
 import { logoHtml } from '../design/logo';
 import { SCHRIFTEN_CSS } from '../design/schriften';
@@ -33,7 +33,6 @@ const minute = (t: number): string => String(Math.round(t / 60));
 /** Spielminute, in der eine Spielzeit liegt: 0–60 s ist die erste. */
 const spielminute = (t: number): number => Math.max(1, Math.ceil(t / 60));
 const torWort = (n: number): string => (n === 1 ? '1 Tor' : `${n} Tore`);
-const dezimal = (x: number): string => (x > 0 ? '+' : '') + x.toFixed(1).replace('.', ',');
 const indexText = (w: SpielerStatistik): string => {
   const x = leistungsindex(w);
   return x === null ? '–' : dezimal(x);

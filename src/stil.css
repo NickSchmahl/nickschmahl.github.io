@@ -138,6 +138,7 @@ kbd { padding: 0 .3rem; font-family: ui-monospace, "SF Mono", Menlo, monospace; 
 .karte { display: grid; gap: 1rem; padding: 1.25rem; background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius); }
 .abschnitt-titel { margin: 0; display: flex; align-items: baseline; gap: .6rem; font-family: var(--familie-zahl); font-size: .95rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--gedaempft); }
 .abschnitt-titel b { color: var(--schrift); }
+.abschnitt-titel .kachelwert { margin-left: auto; align-self: center; font-family: var(--familie-text); text-transform: none; letter-spacing: 0; color: var(--gedaempft); }
 
 .knopf { position: relative; display: inline-flex; align-items: center; gap: .4rem; font: inherit; font-size: .9rem; font-weight: 600; color: var(--schrift); background: var(--flaeche-2); border: 1px solid var(--rand); border-radius: var(--radius); padding: .5rem .8rem; cursor: pointer; white-space: nowrap; }
 .knopf:hover { border-color: var(--gedaempft); }

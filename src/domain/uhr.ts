@@ -16,9 +16,33 @@ export interface Uhrzustand {
 
 export const UHR_ANFANG: Uhrzustand = { laeuft: false, basisT: 0, basisWall: 0, abschnitt: 1 };
 
+/** Länge einer Halbzeit in Sekunden. */
+export const HALBZEIT = 1800;
+/** Länge eines Abschnitts der Verlängerung in Sekunden. */
+export const VERLAENGERUNG = 300;
+
+/** Spielzeit, zu der ein Abschnitt abläuft: 30:00, 60:00, danach je fünf Minuten Verlängerung. */
+export function abschnittsende(abschnitt: number): number {
+  if (abschnitt <= 2) return abschnitt * HALBZEIT;
+  return 2 * HALBZEIT + (abschnitt - 2) * VERLAENGERUNG;
+}
+
+/**
+ * Die Uhr bleibt am Ende des Abschnitts stehen: was danach noch passiert, etwa
+ * ein Siebenmeter nach Ablauf der Spielzeit, bekommt das Abschnittsende als
+ * Zeit. Nur wer die Uhr ausdrücklich über das Ende hinaus korrigiert hat,
+ * lässt sie weiterlaufen.
+ */
 export function spielzeit(u: Uhrzustand, wallJetzt: number): number {
   if (!u.laeuft) return u.basisT;
-  return u.basisT + Math.floor((wallJetzt - u.basisWall) / 1000);
+  const gerechnet = u.basisT + Math.floor((wallJetzt - u.basisWall) / 1000);
+  const ende = abschnittsende(u.abschnitt);
+  return u.basisT <= ende ? Math.min(gerechnet, ende) : gerechnet;
+}
+
+/** Die Spielzeit des Abschnitts ist um; jetzt fehlt nur noch der Abschnittswechsel. */
+export function abgelaufen(u: Uhrzustand, wallJetzt: number): boolean {
+  return spielzeit(u, wallJetzt) === abschnittsende(u.abschnitt);
 }
 
 export function starten(u: Uhrzustand, wallJetzt: number): Uhrzustand {

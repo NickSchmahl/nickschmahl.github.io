@@ -13,7 +13,7 @@ import { baueEreignis } from '../eingabe/ereignisbau';
 import { baueNotiz, notizTaste, notizZeile } from '../eingabe/notiz';
 import type { Notizentwurf } from '../eingabe/notiz';
 import {
-  UHR_ANFANG, abschnittWechseln, anhalten, korrigieren, spielzeit, starten, umschalten,
+  UHR_ANFANG, abgelaufen, abschnittWechseln, anhalten, korrigieren, spielzeit, starten, umschalten,
 } from '../domain/uhr';
 import type { Uhrzustand } from '../domain/uhr';
 import { ereignisseErsetzen, spielBeenden, spielLaden } from '../persistenz/speicher';
@@ -26,6 +26,8 @@ import {
 import type { Auswahl } from './verlauf';
 import { istRueckgaengigTaste, korrekturAnwenden, merken, zuruecknehmen } from './rueckgaengig';
 import type { Stand } from './rueckgaengig';
+import { anderer, kachelwertLaden, kachelwertSpeichern, lokaleAblage } from './kachelwert';
+import type { Kachelwert } from './kachelwert';
 
 type Endung = 'jsonl' | 'csv' | 'md';
 
@@ -49,6 +51,8 @@ export async function starteErfassung(
   let meldung = '';
   /** Log und Uhr vor jeder Änderung, der jüngste Stand zuletzt. Überlebt kein Neuladen. */
   let stapel: Stand[] = [];
+  /** Leistungsindex oder Plus/Minus auf den Kacheln; gilt geräteweit. */
+  let kachelwert: Kachelwert = kachelwertLaden(lokaleAblage());
   const anfangszustand = reduziere(ereignisse);
   let uhr: Uhrzustand = {
     ...UHR_ANFANG, laeuft: false, basisT: anfangszustand.t, abschnitt: anfangszustand.abschnitt,
@@ -71,6 +75,8 @@ export async function starteErfassung(
       jetztT: t,
       uhrLaeuft: uhr.laeuft,
       abschnitt: uhr.abschnitt,
+      abgelaufen: abgelaufen(uhr, jetzt()),
+      kachelwert,
       puffer,
       // Ob `7W12` die 7 oder die 12 hereinholt, hängt an der Feldbesetzung.
       klartextZeile: notiz ? notizZeile(notiz) : klartext(puffer, zustand.aufDemFeld),
@@ -204,6 +210,12 @@ export async function starteErfassung(
     const t = spielzeit(uhr, jetzt());
     const roh = baueEreignis(a, naechsteSeq(), t, new Date().toISOString());
     if (!roh) return; // unfertig oder unbekannt: die Eingabetaste bleibt wirkungslos
+    puffer = LEERER_PUFFER;
+    await eintragen(roh);
+  };
+
+  /** Bucht ein fertiges Ereignis ins Log; Uhrereignisse wirken zusätzlich auf die Uhr. */
+  const eintragen = async (roh: Ereignis): Promise<void> => {
     // Eine Uhrkorrektur trägt als eigenen Zeitstempel den neu gesetzten Wert,
     // nicht den vor der Korrektur gültigen — sonst verwirft ein späteres Neuladen,
     // Rückgängig oder Schließen der Korrektur die Korrektur wieder, weil Zustand.t
@@ -222,7 +234,6 @@ export async function starteErfassung(
     if (e.typ === 'UL') uhr = starten(uhr, jetzt());
     if (e.typ === 'US') uhr = anhalten(uhr, jetzt());
 
-    puffer = LEERER_PUFFER;
     await sichern();
     zeichne();
   };
@@ -426,6 +437,16 @@ export async function starteErfassung(
         return;
       case 'aufstellung-schliessen':
         void aufstellungSchliessen();
+        return;
+      case 'abschnitt-wechseln':
+        // Angeboten wird der Wechsel nur bei abgelaufener Zeit; ein verspäteter Klick bucht nichts.
+        if (!abgelaufen(uhr, jetzt())) return;
+        void eintragen({ seq: naechsteSeq(), t: spielzeit(uhr, jetzt()), wall: new Date().toISOString(), typ: 'HZ' });
+        return;
+      case 'kachelwert':
+        kachelwert = anderer(kachelwert);
+        kachelwertSpeichern(lokaleAblage(), kachelwert);
+        zeichne();
         return;
     }
   };
