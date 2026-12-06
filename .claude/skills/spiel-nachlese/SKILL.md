@@ -87,6 +87,7 @@ Bericht fehlt. Dann gilt: nachfragen, und bis zur Antwort bleibt es stehen.
 | „das war ein Gegenstoß" | `T`→`TG` bzw. `F`→`FG` (oder Position 7) |
 | „Wurf von Mitte/links/…" | `pos` ergänzen (1 LA, 2 RL, 3 RM, 4 RR, 5 RA, 6 Kreis, 7 Gegenstoß) |
 | „die Verwarnung war eine Zeitstrafe" | `V`→`Z` |
+| Notiz zu einem misslungenen Zuspiel („Pass auf die Knie von Y", „X hat ihn nicht gefangen") | Fehlpass: `BVP` für die Passgeberin, nicht gefangen: `BVF` für die Fängerin; ein vorhandenes `BV` derselben Situation umschreiben statt doppelt zählen. Ist unklar, wer den Fehler gemacht hat, bleibt es beim `BV` und die Notiz bleibt stehen |
 | Verwarnung **und** Zeitstrafe für dieselbe Spielerin kurz hintereinander, im Bericht nur 2 Min | `V`→`Z` zur früheren Zeit, das spätere `Z` löschen |
 | Rückkehr nach einer Zeitstrafe fehlt (Spielerin taucht später wieder auf) | `I` zur Zeit Strafbeginn + 120 s, als Annahme nennen |
 | Aktion einer Spielerin direkt **vor** ihrem Einwechsel | Wechsel vor die Aktion ziehen, mit der `t` der Aktion |

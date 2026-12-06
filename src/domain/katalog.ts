@@ -30,6 +30,9 @@ export const KATALOG: readonly Katalogeintrag[] = [
   { code: 'B', bezeichnung: 'Block', wirkung: 'zaehler', brauchtSpieler: true },
   { code: 'BG', bezeichnung: 'Ballgewinn', wirkung: 'zaehler', brauchtSpieler: true },
   { code: 'BV', bezeichnung: 'Ballverlust', wirkung: 'zaehler', brauchtSpieler: true },
+  // Ballverluste beim Zuspiel: wer den Fehler macht, die Passgeberin oder die Fängerin.
+  { code: 'BVP', bezeichnung: 'Fehlpass', wirkung: 'zaehler', brauchtSpieler: true },
+  { code: 'BVF', bezeichnung: 'Ball nicht gefangen', wirkung: 'zaehler', brauchtSpieler: true },
   { code: 'N', bezeichnung: 'Neutralisierung', wirkung: 'zaehler', brauchtSpieler: true },
   { code: 'E', bezeichnung: 'Eins-gegen-eins gewonnen', wirkung: 'zaehler', brauchtSpieler: true },
   { code: 'EV', bezeichnung: 'Eins-gegen-eins verloren', wirkung: 'zaehler', brauchtSpieler: true },

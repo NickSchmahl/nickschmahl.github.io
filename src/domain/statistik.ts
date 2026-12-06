@@ -5,6 +5,9 @@ import { schritt, ZUSTAND_ANFANG } from './reduzierer';
 /** Codes, die in der Spalte „technische Fehler" zusammengefasst werden. */
 export const TECHNISCHE_FEHLER: readonly string[] = ['TF', 'TS', 'TD', 'TA'];
 
+/** Codes, die als Ballverlust zählen: sonstiger Ballverlust, Fehlpass, nicht gefangen. */
+export const BALLVERLUSTE: readonly string[] = ['BV', 'BVP', 'BVF'];
+
 export interface SpielerStatistik {
   nummer: number;
   name: string;
@@ -144,11 +147,17 @@ export function statistik(
   return [...zeilen.values()].sort((a, b) => a.nummer - b.nummer);
 }
 
+/** Alle Ballverluste einer Spielerin, Fehlpass und nicht gefangen eingeschlossen. */
+export function ballverluste(s: SpielerStatistik): number {
+  return BALLVERLUSTE.reduce((summe, code) => summe + (s.zaehler[code] ?? 0), 0);
+}
+
 /** Ab fünf Minuten Einsatz ergibt die Normierung auf 60 Minuten eine lesbare Zahl; darunter bleibt sie offen. */
 export const MINDESTEINSATZ_FUER_NORMIERUNG = 300;
 
 /**
  * Tore (mit Siebenmeter) − Fehlwürfe (mit Siebenmeter) − technische Fehler − Ballverluste
+ * (mit Fehlpass und nicht gefangen)
  * − Siebenmeter verursacht + Ballgewinne + Siebenmeter herausgeholt, hochgerechnet auf
  * 60 Minuten Einsatz. null unter dem Mindesteinsatz.
  */
@@ -157,7 +166,7 @@ export function leistungsindex(s: SpielerStatistik): number | null {
   const z = (code: string) => s.zaehler[code] ?? 0;
   const tore = s.tore + s.siebenmeterTore;
   const fehlwuerfe = (s.wuerfe - s.tore) + (s.siebenmeterVersuche - s.siebenmeterTore);
-  const summe = tore - fehlwuerfe - s.technischeFehler - z('BV') - z('SV') + z('BG') + z('SH');
+  const summe = tore - fehlwuerfe - s.technischeFehler - ballverluste(s) - z('SV') + z('BG') + z('SH');
   return (summe / s.einsatzzeit) * 3600;
 }
 

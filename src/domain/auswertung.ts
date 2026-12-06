@@ -2,7 +2,7 @@ import type { Ereignis } from './ereignis';
 import { PARADEN, POSITION_GEGENSTOSS, findeEintrag, istGegenstoss } from './katalog';
 import { schritt, STRAFDAUER, ZUSTAND_ANFANG } from './reduzierer';
 import type { Zustand } from './reduzierer';
-import { TECHNISCHE_FEHLER } from './statistik';
+import { BALLVERLUSTE, TECHNISCHE_FEHLER } from './statistik';
 import { wechselrichtung } from './wechsel';
 
 /**
@@ -97,7 +97,12 @@ export interface Teamkennzahlen {
   siebenmeterTore: number;
   siebenmeterVersuche: number;
   technischeFehler: number;
+  /** Alle Ballverluste, Fehlpässe und nicht gefangene Bälle eingeschlossen. */
   ballverluste: number;
+  /** Davon `BVP`. */
+  fehlpaesse: number;
+  /** Davon `BVF`. */
+  nichtGefangen: number;
   paraden: number;
   zeitstrafen: number;
   gegentore: number;
@@ -107,7 +112,7 @@ function leereKennzahlen(): Teamkennzahlen {
   return {
     tore: 0, feldtore: 0, feldwuerfe: 0, quote: null,
     siebenmeterTore: 0, siebenmeterVersuche: 0,
-    technischeFehler: 0, ballverluste: 0, paraden: 0, zeitstrafen: 0, gegentore: 0,
+    technischeFehler: 0, ballverluste: 0, fehlpaesse: 0, nichtGefangen: 0, paraden: 0, zeitstrafen: 0, gegentore: 0,
   };
 }
 
@@ -123,7 +128,11 @@ function zaehle(k: Teamkennzahlen, e: Ereignis): void {
     case 'strafe': k.zeitstrafen += 1; break;
     case 'zaehler':
       if (TECHNISCHE_FEHLER.includes(eintrag.code)) k.technischeFehler += 1;
-      else if (eintrag.code === 'BV') k.ballverluste += 1;
+      else if (BALLVERLUSTE.includes(eintrag.code)) {
+        k.ballverluste += 1;
+        if (eintrag.code === 'BVP') k.fehlpaesse += 1;
+        if (eintrag.code === 'BVF') k.nichtGefangen += 1;
+      }
       else if (PARADEN.includes(eintrag.code)) k.paraden += 1;
       break;
     default: break;
@@ -245,7 +254,7 @@ export interface Phase {
   gegentore: number;
   /** Feldwürfe und Siebenmeter zusammen. */
   wuerfe: number;
-  /** Technische Fehler und Ballverluste zusammen. */
+  /** Technische Fehler und Ballverluste (mit Fehlpass und nicht gefangen) zusammen. */
   fehler: number;
 }
 
@@ -266,7 +275,7 @@ export function phasen(ereignisse: readonly Ereignis[], blockSekunden = 600): Ph
       case 'wurf': case 'siebenmeter_fehl': phase.wuerfe += 1; break;
       case 'gegentor': phase.gegentore += 1; break;
       case 'zaehler':
-        if (TECHNISCHE_FEHLER.includes(eintrag.code) || eintrag.code === 'BV') phase.fehler += 1;
+        if (TECHNISCHE_FEHLER.includes(eintrag.code) || BALLVERLUSTE.includes(eintrag.code)) phase.fehler += 1;
         break;
       default: break;
     }

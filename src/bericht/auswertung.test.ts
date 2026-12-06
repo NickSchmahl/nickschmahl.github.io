@@ -40,6 +40,14 @@ describe('Bericht', () => {
     expect(html).toContain('class="diagramm phasenbalken"');
   });
 
+  it('weist Fehlpass und nicht gefangen unter den Ballverlusten getrennt aus, auch auf der Karte', () => {
+    const h = berichtHtml({ ...SPIEL, ereignisse: [...BEISPIEL_EREIGNISSE, e('BVP', 100, { spieler: 7 }), e('BVF', 110, { spieler: 7 })] }, BEISPIEL_KADER);
+    expect(h).toMatch(/<td>davon Fehlpass<\/td>(<td class="zahl">\d+<\/td>)*<td class="zahl">1<\/td><\/tr>/);
+    expect(h).toMatch(/<td>davon nicht gefangen<\/td>(<td class="zahl">\d+<\/td>)*<td class="zahl">1<\/td><\/tr>/);
+    expect(h).toContain('1× Fehlpass');
+    expect(h).toContain('1× Ball nicht gefangen');
+  });
+
   it('hat je Spielerin eine Karte mit Einsatzleiste und Ereignisliste', () => {
     for (const s of BEISPIEL_KADER) expect(html).toContain(`id="nr-${s.nummer}"`);
     expect(html.match(/class="diagramm einsatzleiste"/g)).toHaveLength(BEISPIEL_KADER.length);
