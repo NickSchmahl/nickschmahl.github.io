@@ -124,7 +124,7 @@ function bilanzAbschnitt(werte: readonly SpielerStatistik[], nameVon: (n: number
     <thead><tr><th></th><th class="zahl">Einsatz</th><th class="zahl">Tore für</th><th class="zahl">Gegentore</th><th class="zahl">+/−</th><th class="zahl">+/− je 60 min</th><th class="zahl">Leistungsindex</th></tr></thead>
     <tbody>${zeilen}</tbody>
   </table>
-  <p class="hinweis">Tore für und gegen, während die Spieler*in auf dem Feld stand. Je 60 Minuten erst ab fünf Minuten Einsatz. Leistungsindex je 60 Minuten: Tore − Fehlwürfe − technische Fehler − Ballverluste (mit Fehlpass und nicht gefangen) − 7m verursacht + Ballgewinne + 7m herausgeholt, jeweils mit Siebenmetern.</p>`;
+  <p class="hinweis">Tore für und gegen, während die Spieler:in auf dem Feld stand. Je 60 Minuten erst ab fünf Minuten Einsatz. Leistungsindex je 60 Minuten: Tore − Fehlwürfe − technische Fehler − Ballverluste (mit Fehlpass und nicht gefangen) − 7m verursacht + Ballgewinne + 7m herausgeholt, jeweils mit Siebenmetern.</p>`;
 }
 
 function kopf(spiel: Spielbericht, endstand: string, hinweise: { t: number; text: string }[]): string {
@@ -249,7 +249,7 @@ function spielerinKarte(
 ): string {
   const liste = spielerereignisse(ereignisse, s.nummer);
   const titel = `<h3><span class="nr">${s.nummer}</span> ${htmlEscapen(s.name)}` +
-    `${s.torwart ? ' <span class="rolle">Torhüter*in</span>' : ''}</h3>`;
+    `${s.torwart ? ' <span class="rolle">Torhüter:in</span>' : ''}</h3>`;
   if (w.einsatzzeit === 0 && liste.length === 0) {
     return `<section class="spielerin" id="nr-${s.nummer}">${titel}<p class="hinweis">Nicht eingesetzt.</p></section>`;
   }
@@ -347,7 +347,7 @@ export function berichtHtml(spiel: Spielbericht, kader: readonly Spieler[]): str
     ${aufstellungenAbschnitt(ereignisse, nameVon)}
     <h2>Bilanz auf dem Feld</h2>
     ${bilanzAbschnitt(werte, nameVon)}
-    <h2>Spieler*innen</h2>
+    <h2>Spieler:innen</h2>
     ${sortiert.map((s) => spielerinKarte(
       s,
       werteVon.get(s.nummer) ?? statistik([], [s])[0]!,

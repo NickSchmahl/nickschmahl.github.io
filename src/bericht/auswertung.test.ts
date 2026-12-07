@@ -84,7 +84,7 @@ describe('Bericht', () => {
   });
 
   it('zeigt die Aufstellung mit der längsten Einsatzzeit zuerst', () => {
-    const abschnitt = html.slice(html.indexOf('<h2>Aufstellungen</h2>'), html.indexOf('<h2>Spieler*innen</h2>'));
+    const abschnitt = html.slice(html.indexOf('<h2>Aufstellungen</h2>'), html.indexOf('<h2>Spieler:innen</h2>'));
     expect(abschnitt.indexOf('08:00')).toBeLessThan(abschnitt.indexOf('04:00'));
   });
 
@@ -199,7 +199,7 @@ describe('Bericht — zweite Runde', () => {
 
   it('vergleicht die Bilanz auf dem Feld je 60 Minuten, erst ab fünf Minuten Einsatz', () => {
     expect(html).toContain('<h2>Bilanz auf dem Feld</h2>');
-    const tabelle = html.slice(html.indexOf('<h2>Bilanz auf dem Feld</h2>'), html.indexOf('<h2>Spieler*innen</h2>'));
+    const tabelle = html.slice(html.indexOf('<h2>Bilanz auf dem Feld</h2>'), html.indexOf('<h2>Spieler:innen</h2>'));
     // Nr. 7: 11 Minuten, 2 Tore für, 3 gegen → −1, auf 60 Minuten −5,5
     expect(tabelle).toContain('<tr><td>7 Sieben</td><td class="zahl">11:00</td><td class="zahl">2</td><td class="zahl">3</td><td class="zahl">-1</td><td class="zahl">-5,5</td><td class="zahl">+5,5</td></tr>');
     // Nr. 77: nur vier Minuten — normiert wäre Unsinn
