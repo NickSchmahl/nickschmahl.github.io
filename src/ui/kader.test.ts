@@ -59,4 +59,13 @@ describe('Stammkader-Seite', () => {
     const html = kaderHtml({ zeilen, fehler: ['Nr. 7 ist doppelt'] });
     expect(html.slice(html.indexOf('<aside'))).toContain('<li>Nr. 7 ist doppelt</li>');
   });
+
+  it('bietet nur neuen Zeilen „Übernehmen“ an und markiert die frisch einsortierte', () => {
+    const html = kaderHtml({ zeilen: [zeilen[0]!, { ...zeilen[2]!, neu: true }], frisch: 0, meldung: 'Nr. 7 Anna einsortiert' });
+    expect(html.match(/data-uebernehmen=/g)).toHaveLength(1);
+    expect(html).toContain('data-uebernehmen="1"');
+    expect(html).toContain('<tr class="frisch">');
+    expect(html).toContain('<tr class="neu">');
+    expect(html).toContain('✓ Nr. 7 Anna einsortiert');
+  });
 });

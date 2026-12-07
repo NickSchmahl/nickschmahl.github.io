@@ -248,6 +248,17 @@ button.pille { cursor: pointer; }
 .zeile-dazu { width: 100%; padding: .45rem; font-size: .85rem; font-weight: 600; color: var(--gedaempft); background: none; border: 1px dashed var(--rand); border-radius: var(--radius); }
 .zeile-dazu:hover { color: var(--schrift); border-color: var(--gedaempft); }
 
+/* Neue Zeile: hervorgehoben, bis sie übernommen und nach Nummer einsortiert ist. */
+.kader-tabelle tbody tr.neu { background: var(--markierung); }
+.kader-tabelle tbody tr.neu > td:first-child { box-shadow: inset 3px 0 0 var(--akzent); }
+.kader-tabelle tr.neu .feld { background: var(--flaeche); border: 1px solid var(--rand); }
+.kader-tabelle .spalte-weg { white-space: nowrap; }
+.knopf.uebernehmen { margin-right: .25rem; color: var(--gut); border-color: var(--gut); background: var(--flaeche); }
+.knopf.uebernehmen:hover { color: var(--flaeche); background: var(--gut); border-color: var(--gut); }
+.kader-tabelle tr.frisch { animation: aufleuchten 1.6s ease-out; }
+@keyframes aufleuchten { from { background: var(--gut-flaeche); } to { background: transparent; } }
+.meldung-gut { margin: 0; padding: .4rem .6rem; font-size: .85rem; font-weight: 600; color: var(--gut); background: var(--gut-flaeche); border-radius: var(--radius); }
+
 @media (max-width: 900px) {
   /* Schmal: Leiste über die Liste, damit Speichern oben steht. */
   .inhalt.mit-leiste { grid-template-columns: minmax(0, 1fr); padding: 1rem; }

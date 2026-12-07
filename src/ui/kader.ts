@@ -1,5 +1,5 @@
 import type { Spieler } from '../domain/ereignis';
-import { pruefeKader } from '../domain/kader';
+import { pruefeKader, zeileEinsortieren } from '../domain/kader';
 import type { Rohzeile } from '../domain/kader';
 import { kaderLaden, kaderSpeichern } from '../persistenz/speicher';
 import { htmlEscapen } from '../bericht/html';
@@ -7,10 +7,17 @@ import { kopfleiste } from './kopf';
 
 export { htmlEscapen };
 
+/** Eine Zeile der Maske. `neu` heißt: gerade hinzugefügt, noch nicht übernommen und einsortiert. */
+export type Kaderzeile = Rohzeile & { neu?: boolean };
+
 /** Alles, was die Stammkader-Seite zeigt; `kaderHtml` macht daraus Markup ohne DOM. */
 export interface KaderAnsicht {
-  zeilen: readonly Rohzeile[];
+  zeilen: readonly Kaderzeile[];
   fehler?: readonly string[];
+  /** Die gerade einsortierte Zeile; sie leuchtet kurz auf. */
+  frisch?: number;
+  /** Bestätigung in der Leiste, etwa „Nr. 7 Lena einsortiert“. */
+  meldung?: string;
   /** Ob „Spiel aus Datei auswerten“ angeboten wird. */
   auswerten?: boolean;
 }
@@ -27,6 +34,11 @@ function zaehlerHtml(zeilen: readonly Rohzeile[]): string {
     `<b>${torhueterinnen}</b> ${torhueterinnen === 1 ? 'Torhüter*in' : 'Torhüter*innen'}`;
 }
 
+function klassen(z: Kaderzeile, frisch: boolean): string {
+  const liste = [z.torwart && 'torwart', z.neu && 'neu', frisch && 'frisch'].filter(Boolean);
+  return liste.length ? ` class="${liste.join(' ')}"` : '';
+}
+
 export function kaderHtml(a: KaderAnsicht): string {
   const fehler = a.fehler ?? [];
   return `
@@ -41,11 +53,11 @@ export function kaderHtml(a: KaderAnsicht): string {
                 ${a.zeilen
                   .map(
                     (z, i) => `
-                <tr${z.torwart ? ' class="torwart"' : ''}>
+                <tr${klassen(z, i === a.frisch)}>
                   <td class="spalte-nr"><input class="feld nummer" data-feld="nummer" data-i="${i}" value="${htmlEscapen(z.nummer)}" inputmode="numeric" placeholder="–" aria-label="Nummer, Zeile ${i + 1}" /></td>
                   <td><input class="feld" data-feld="name" data-i="${i}" value="${htmlEscapen(z.name)}" placeholder="Name" aria-label="Name, Zeile ${i + 1}" /></td>
                   <td class="spalte-tw"><input data-feld="torwart" data-i="${i}" type="checkbox" ${z.torwart ? 'checked' : ''} aria-label="Torhüter*in, Zeile ${i + 1}" /></td>
-                  <td class="spalte-weg"><button type="button" class="entfernen" data-loeschen="${i}" title="Entfernen" aria-label="Zeile ${i + 1} entfernen">×</button></td>
+                  <td class="spalte-weg">${z.neu ? `<button type="button" class="knopf klein uebernehmen" data-uebernehmen="${i}" title="Nach Nummer in die Liste einsortieren (Enter im Namen)">✓ Übernehmen</button>` : ''}<button type="button" class="entfernen" data-loeschen="${i}" title="Entfernen" aria-label="Zeile ${i + 1} entfernen">×</button></td>
                 </tr>`,
                   )
                   .join('')}
@@ -57,6 +69,7 @@ export function kaderHtml(a: KaderAnsicht): string {
             <section class="karte">
               <h2 class="abschnitt-titel">Kader</h2>
               <p class="zaehler" id="zaehler">${zaehlerHtml(a.zeilen)}</p>
+              ${a.meldung ? `<p class="meldung-gut">✓ ${htmlEscapen(a.meldung)}</p>` : ''}
               ${fehler.length ? `<ul class="fehler">${fehler.map((f) => `<li>${htmlEscapen(f)}</li>`).join('')}</ul>` : ''}
               <div class="knopfspalte">
                 <button type="button" class="knopf primaer" id="speichern">Speichern und weiter zum Spieltag</button>
@@ -83,26 +96,49 @@ export async function zeigeKader(
   weiter: (kader: Spieler[]) => void,
   auswerten?: (datei: File, ersatzKader: readonly Spieler[]) => Promise<void>,
 ): Promise<void> {
-  let zeilen: Rohzeile[] = (await kaderLaden()).map((s) => ({
+  let zeilen: Kaderzeile[] = (await kaderLaden()).map((s) => ({
     nummer: String(s.nummer),
     name: s.name,
     torwart: s.torwart,
   }));
-  if (zeilen.length === 0) zeilen = [{ nummer: '', name: '', torwart: false }];
+  if (zeilen.length === 0) zeilen = [{ nummer: '', name: '', torwart: false, neu: true }];
 
-  /** Zeichnet neu; `fokus` setzt den Cursor ins Nummernfeld dieser Zeile. */
-  function zeichne(fehler: string[] = [], fokus?: number): void {
-    wurzel.innerHTML = kaderHtml({ zeilen, fehler, auswerten: auswerten !== undefined });
+  interface Zeichnen {
+    fehler?: string[];
+    /** Setzt den Cursor in dieses Feld dieser Zeile. */
+    fokus?: { i: number; feld: 'nummer' | 'name' };
+    /** Lässt diese Zeile kurz aufleuchten und holt sie ins Bild. */
+    frisch?: number;
+    meldung?: string;
+  }
 
-    const nummernfeld = (i: number): HTMLInputElement | null =>
-      wurzel.querySelector<HTMLInputElement>(`input[data-feld="nummer"][data-i="${i}"]`);
+  function zeichne({ fehler = [], fokus, frisch, meldung }: Zeichnen = {}): void {
+    wurzel.innerHTML = kaderHtml({ zeilen, fehler, frisch, meldung, auswerten: auswerten !== undefined });
+
+    const feldIn = (i: number, feld: 'nummer' | 'name'): HTMLInputElement | null =>
+      wurzel.querySelector<HTMLInputElement>(`input[data-feld="${feld}"][data-i="${i}"]`);
     const zaehler = wurzel.querySelector('#zaehler');
     const neuZaehlen = (): void => {
       if (zaehler) zaehler.innerHTML = zaehlerHtml(zeilen);
     };
     const zeileDazu = (): void => {
-      zeilen.push({ nummer: '', name: '', torwart: false });
-      zeichne([], zeilen.length - 1);
+      zeilen.push({ nummer: '', name: '', torwart: false, neu: true });
+      zeichne({ fokus: { i: zeilen.length - 1, feld: 'nummer' } });
+    };
+    /** Übernimmt eine neue Zeile; mit `weiter` steht danach gleich die nächste leere bereit. */
+    const uebernehmen = (i: number, weiter: boolean): void => {
+      const ergebnis = zeileEinsortieren(zeilen, i);
+      if (!ergebnis.ok) {
+        zeichne({ fehler: [ergebnis.fehler], fokus: { i, feld: ergebnis.feld } });
+        return;
+      }
+      zeilen = ergebnis.zeilen;
+      const zeile = zeilen[ergebnis.index];
+      if (zeile) delete zeile.neu;
+      const meldung = zeile ? `Nr. ${zeile.nummer.trim()} ${zeile.name.trim()} einsortiert` : undefined;
+      if (!weiter) return zeichne({ frisch: ergebnis.index, meldung });
+      zeilen.push({ nummer: '', name: '', torwart: false, neu: true });
+      zeichne({ frisch: ergebnis.index, meldung, fokus: { i: zeilen.length - 1, feld: 'nummer' } });
     };
 
     wurzel.querySelectorAll<HTMLInputElement>('input[data-feld]').forEach((feld) => {
@@ -117,14 +153,22 @@ export async function zeigeKader(
         else zeile.name = feld.value;
         neuZaehlen();
       });
-      // Enter springt in die nächste Zeile; in der letzten legt es eine neue an.
+      // Neue Zeile: Enter in der Nummer springt zum Namen, Enter im Namen übernimmt.
+      // Sonst springt Enter in die nächste Zeile; in der letzten legt es eine neue an.
       feld.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' || feld.type === 'checkbox') return;
         e.preventDefault();
         const i = Number(feld.dataset.i);
-        if (i >= zeilen.length - 1) zeileDazu();
-        else nummernfeld(i + 1)?.focus();
+        if (zeilen[i]?.neu) {
+          if (feld.dataset.feld === 'nummer') feldIn(i, 'name')?.focus();
+          else uebernehmen(i, true);
+        } else if (i >= zeilen.length - 1) zeileDazu();
+        else feldIn(i + 1, 'nummer')?.focus();
       });
+    });
+
+    wurzel.querySelectorAll<HTMLButtonElement>('button[data-uebernehmen]').forEach((knopf) => {
+      knopf.addEventListener('click', () => uebernehmen(Number(knopf.dataset.uebernehmen), false));
     });
 
     wurzel.querySelectorAll<HTMLButtonElement>('button[data-loeschen]').forEach((knopf) => {
@@ -139,7 +183,7 @@ export async function zeigeKader(
     wurzel.querySelector('#speichern')?.addEventListener('click', async () => {
       const ergebnis = pruefeKader(zeilen);
       if (!ergebnis.ok) {
-        zeichne(ergebnis.fehler);
+        zeichne({ fehler: ergebnis.fehler });
         return;
       }
       await kaderSpeichern(ergebnis.kader);
@@ -149,7 +193,7 @@ export async function zeigeKader(
     wurzel.querySelector('#ausgeben')?.addEventListener('click', () => {
       const ergebnis = pruefeKader(zeilen);
       if (!ergebnis.ok) {
-        zeichne(ergebnis.fehler);
+        zeichne({ fehler: ergebnis.fehler });
         return;
       }
       herunterladen('kader.json', JSON.stringify(ergebnis.kader, null, 2));
@@ -163,7 +207,7 @@ export async function zeigeKader(
         zeilen = gelesen.map((s) => ({ nummer: String(s.nummer), name: s.name, torwart: Boolean(s.torwart) }));
         zeichne();
       } catch (fehler) {
-        zeichne([`Kader konnte nicht gelesen werden: ${fehler instanceof Error ? fehler.message : String(fehler)}`]);
+        zeichne({ fehler: [`Kader konnte nicht gelesen werden: ${fehler instanceof Error ? fehler.message : String(fehler)}`] });
       }
     });
 
@@ -176,14 +220,17 @@ export async function zeigeKader(
       try {
         await auswerten(datei, ersatz);
       } catch (fehler) {
-        zeichne([`Datei konnte nicht gelesen werden: ${fehler instanceof Error ? fehler.message : String(fehler)}`]);
+        zeichne({ fehler: [`Datei konnte nicht gelesen werden: ${fehler instanceof Error ? fehler.message : String(fehler)}`] });
       }
     });
 
-    if (fokus !== undefined) {
-      const feld = nummernfeld(fokus);
+    // Wer weitertippt, braucht die neue Zeile im Bild; sonst die gerade einsortierte.
+    if (fokus) {
+      const feld = feldIn(fokus.i, fokus.feld);
       feld?.focus();
       feld?.scrollIntoView({ block: 'nearest' });
+    } else if (frisch !== undefined) {
+      wurzel.querySelector('tr.frisch')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }
   }
 
