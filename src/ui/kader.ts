@@ -57,7 +57,7 @@ export function kaderHtml(a: KaderAnsicht): string {
                   <td class="spalte-nr"><input class="feld nummer" data-feld="nummer" data-i="${i}" value="${htmlEscapen(z.nummer)}" inputmode="numeric" placeholder="–" aria-label="Nummer, Zeile ${i + 1}" /></td>
                   <td><input class="feld" data-feld="name" data-i="${i}" value="${htmlEscapen(z.name)}" placeholder="Name" aria-label="Name, Zeile ${i + 1}" /></td>
                   <td class="spalte-tw"><input data-feld="torwart" data-i="${i}" type="checkbox" ${z.torwart ? 'checked' : ''} aria-label="Torhüter:in, Zeile ${i + 1}" /></td>
-                  <td class="spalte-weg">${z.neu ? `<button type="button" class="knopf klein uebernehmen" data-uebernehmen="${i}" title="Nach Nummer in die Liste einsortieren (Enter im Namen)">✓ Übernehmen</button>` : ''}<button type="button" class="entfernen" data-loeschen="${i}" title="Entfernen" aria-label="Zeile ${i + 1} entfernen">×</button></td>
+                  <td class="spalte-weg">${z.neu ? `<button type="button" class="uebernehmen" data-uebernehmen="${i}" title="Übernehmen und nach Nummer einsortieren (Enter im Namen)" aria-label="Zeile ${i + 1} übernehmen">✓</button>` : ''}<button type="button" class="entfernen" data-loeschen="${i}" title="Entfernen" aria-label="Zeile ${i + 1} entfernen">×</button></td>
                 </tr>`,
                   )
                   .join('')}
