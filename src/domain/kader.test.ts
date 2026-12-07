@@ -62,6 +62,14 @@ describe('Kader prüfen', () => {
     expect(ergebnis.ok).toBe(false);
   });
 
+  it('übergeht ganz leere Zeilen', () => {
+    const ergebnis = pruefeKader([
+      { nummer: '7', name: 'Anna', torwart: false },
+      { nummer: ' ', name: '', torwart: false },
+    ]);
+    expect(ergebnis).toEqual({ ok: true, kader: [{ nummer: 7, name: 'Anna', torwart: false }] });
+  });
+
   it('sortiert nach Trikotnummer', () => {
     const ergebnis = pruefeKader([
       { nummer: '12', name: 'Bea', torwart: true },

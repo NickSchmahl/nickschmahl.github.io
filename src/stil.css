@@ -212,3 +212,44 @@ button.pille { cursor: pointer; }
 .bearbeiten .getippt b { color: var(--schrift); font-family: var(--familie-zahl); font-size: 1.1rem; }
 .eingabe .zeile.mit-meldung .puffer:empty::before { content: none; }
 .eingabe .meldung { color: var(--gedaempft); font-size: .9rem; }
+
+/* ---------- Stammkader: Liste links, Aktionen in der Leiste rechts ---------- */
+.unsichtbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.inhalt.mit-leiste { max-width: 70rem; grid-template-columns: minmax(0, 1fr) 19rem; align-items: start; }
+/* Die Leiste läuft mit: Speichern und Dateien sind auch bei 25 Spielerinnen ohne Scrollen erreichbar. */
+.leiste { position: sticky; top: 1rem; display: grid; gap: 1rem; }
+.leiste .karte { gap: .75rem; padding: 1rem; }
+.knopfspalte { display: grid; gap: .5rem; }
+.knopfspalte .knopf { justify-content: center; white-space: normal; text-align: center; }
+.zaehler { margin: 0; color: var(--gedaempft); font-size: .9rem; }
+.zaehler b { color: var(--schrift); font-family: var(--familie-zahl); font-size: 1.25rem; }
+.leiste .fehler { margin: 0; padding: .5rem .6rem .5rem 1.6rem; font-size: .85rem; background: var(--schlecht-flaeche); border-radius: var(--radius); }
+
+.kader-karte { gap: .5rem; padding: 1rem 1.25rem; }
+.kader-tabelle th, .kader-tabelle td { padding: .1rem .3rem; }
+.kader-tabelle th { padding-bottom: .35rem; }
+.kader-tabelle tbody tr:hover { background: var(--flaeche-2); }
+.kader-tabelle .spalte-nr { width: 3.6rem; }
+.kader-tabelle .spalte-tw { width: 3rem; text-align: center; }
+.kader-tabelle .spalte-weg { width: 2.25rem; text-align: right; }
+/* Felder wirken wie Text und zeigen ihren Rahmen erst beim Zeigen oder Tippen. */
+.kader-tabelle .feld { width: 100%; padding: .22rem .45rem; background: transparent; border-color: transparent; }
+.kader-tabelle .feld:hover { border-color: var(--rand); }
+.kader-tabelle .feld:focus { background: var(--flaeche); border-color: var(--rand); }
+.kader-tabelle .feld::placeholder { color: var(--rand); }
+.kader-tabelle .feld.nummer { font-family: var(--familie-zahl); font-size: 1.2rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.kader-tabelle tr.torwart .feld.nummer { color: var(--feld); }
+.entfernen { width: 1.9rem; height: 1.9rem; padding: 0; font-size: 1.2rem; line-height: 1; color: var(--gedaempft); background: none; border: 1px solid transparent; border-radius: var(--radius); opacity: .5; }
+.kader-tabelle tr:hover .entfernen, .entfernen:focus-visible { opacity: 1; }
+.entfernen:hover { color: var(--schlecht); border-color: var(--schlecht); }
+.zeile-dazu { width: 100%; padding: .45rem; font-size: .85rem; font-weight: 600; color: var(--gedaempft); background: none; border: 1px dashed var(--rand); border-radius: var(--radius); }
+.zeile-dazu:hover { color: var(--schrift); border-color: var(--gedaempft); }
+
+@media (max-width: 900px) {
+  /* Schmal: Leiste über die Liste, damit Speichern oben steht. */
+  .inhalt.mit-leiste { grid-template-columns: minmax(0, 1fr); padding: 1rem; }
+  .leiste { position: static; order: -1; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .75rem; }
+  .knopfspalte { display: flex; flex-wrap: wrap; }
+  .knopfspalte .knopf { flex: 1 1 auto; }
+  .entfernen { opacity: 1; }
+}

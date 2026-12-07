@@ -16,6 +16,8 @@ export function pruefeKader(zeilen: readonly Rohzeile[]): Kaderpruefung {
   const gesehen = new Set<number>();
 
   zeilen.forEach((zeile, i) => {
+    // Eine ganz leere Zeile (gerade hinzugefügt, nie ausgefüllt) ist kein Fehler, sondern nichts.
+    if (zeile.nummer.trim() === '' && zeile.name.trim() === '') return;
     const nummer = normalisiereNummer(zeile.nummer);
     if (nummer === undefined) {
       fehler.push(`Zeile ${i + 1}: „${zeile.nummer}" ist keine Trikotnummer`);
