@@ -23,8 +23,8 @@ export function kaderZaehlen(zeilen: readonly Rohzeile[]): { spielerinnen: numbe
 
 function zaehlerHtml(zeilen: readonly Rohzeile[]): string {
   const { spielerinnen, torhueterinnen } = kaderZaehlen(zeilen);
-  return `<b>${spielerinnen}</b> ${spielerinnen === 1 ? 'Spielerin' : 'Spielerinnen'} · ` +
-    `<b>${torhueterinnen}</b> ${torhueterinnen === 1 ? 'Torhüterin' : 'Torhüterinnen'}`;
+  return `<b>${spielerinnen}</b> ${spielerinnen === 1 ? 'Spieler*in' : 'Spieler*innen'} · ` +
+    `<b>${torhueterinnen}</b> ${torhueterinnen === 1 ? 'Torhüter*in' : 'Torhüter*innen'}`;
 }
 
 export function kaderHtml(a: KaderAnsicht): string {
@@ -34,9 +34,9 @@ export function kaderHtml(a: KaderAnsicht): string {
         ${kopfleiste('Stammkader')}
         <main class="inhalt mit-leiste">
           <section class="karte kader-karte">
-            <h2 class="abschnitt-titel">Spielerinnen</h2>
+            <h2 class="abschnitt-titel">Spieler*innen</h2>
             <table class="tabelle kader-tabelle">
-              <thead><tr><th class="spalte-nr">Nr.</th><th>Name</th><th class="spalte-tw" title="Torhüterin">TW</th><th class="spalte-weg"><span class="unsichtbar">Entfernen</span></th></tr></thead>
+              <thead><tr><th class="spalte-nr">Nr.</th><th>Name</th><th class="spalte-tw" title="Torhüter*in">TW</th><th class="spalte-weg"><span class="unsichtbar">Entfernen</span></th></tr></thead>
               <tbody>
                 ${a.zeilen
                   .map(
@@ -44,14 +44,14 @@ export function kaderHtml(a: KaderAnsicht): string {
                 <tr${z.torwart ? ' class="torwart"' : ''}>
                   <td class="spalte-nr"><input class="feld nummer" data-feld="nummer" data-i="${i}" value="${htmlEscapen(z.nummer)}" inputmode="numeric" placeholder="–" aria-label="Nummer, Zeile ${i + 1}" /></td>
                   <td><input class="feld" data-feld="name" data-i="${i}" value="${htmlEscapen(z.name)}" placeholder="Name" aria-label="Name, Zeile ${i + 1}" /></td>
-                  <td class="spalte-tw"><input data-feld="torwart" data-i="${i}" type="checkbox" ${z.torwart ? 'checked' : ''} aria-label="Torhüterin, Zeile ${i + 1}" /></td>
+                  <td class="spalte-tw"><input data-feld="torwart" data-i="${i}" type="checkbox" ${z.torwart ? 'checked' : ''} aria-label="Torhüter*in, Zeile ${i + 1}" /></td>
                   <td class="spalte-weg"><button type="button" class="entfernen" data-loeschen="${i}" title="Entfernen" aria-label="Zeile ${i + 1} entfernen">×</button></td>
                 </tr>`,
                   )
                   .join('')}
               </tbody>
             </table>
-            <button type="button" class="zeile-dazu" data-dazu>+ Spielerin hinzufügen</button>
+            <button type="button" class="zeile-dazu" data-dazu>+ Spieler*in hinzufügen</button>
           </section>
           <aside class="leiste">
             <section class="karte">
@@ -60,7 +60,7 @@ export function kaderHtml(a: KaderAnsicht): string {
               ${fehler.length ? `<ul class="fehler">${fehler.map((f) => `<li>${htmlEscapen(f)}</li>`).join('')}</ul>` : ''}
               <div class="knopfspalte">
                 <button type="button" class="knopf primaer" id="speichern">Speichern und weiter zum Spieltag</button>
-                <button type="button" class="knopf" data-dazu>+ Spielerin hinzufügen</button>
+                <button type="button" class="knopf" data-dazu>+ Spieler*in hinzufügen</button>
               </div>
             </section>
             <section class="karte">

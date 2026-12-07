@@ -41,7 +41,7 @@ describe('Stammkader-Seite', () => {
     expect(leiste).toContain('id="ausgeben"');
     expect(leiste).toContain('id="einlesen"');
     expect(leiste).toContain('id="spiel-einlesen"');
-    expect(leiste).toContain('<b>2</b> Spielerinnen · <b>1</b> Torhüterin');
+    expect(leiste).toContain('<b>2</b> Spieler*innen · <b>1</b> Torhüter*in');
   });
 
   it('bietet das Auswerten nur an, wenn es möglich ist', () => {

@@ -228,15 +228,18 @@ button.pille { cursor: pointer; }
 .kader-karte { gap: .5rem; padding: 1rem 1.25rem; }
 .kader-tabelle th, .kader-tabelle td { padding: .1rem .3rem; }
 .kader-tabelle th { padding-bottom: .35rem; }
-.kader-tabelle tbody tr:hover { background: var(--flaeche-2); }
 .kader-tabelle .spalte-nr { width: 3.6rem; }
 .kader-tabelle .spalte-tw { width: 3rem; text-align: center; }
 .kader-tabelle .spalte-weg { width: 2.25rem; text-align: right; }
-/* Felder wirken wie Text und zeigen ihren Rahmen erst beim Zeigen oder Tippen. */
-.kader-tabelle .feld { width: 100%; padding: .22rem .45rem; background: transparent; border-color: transparent; }
-.kader-tabelle .feld:hover { border-color: var(--rand); }
-.kader-tabelle .feld:focus { background: var(--flaeche); border-color: var(--rand); }
-.kader-tabelle .feld::placeholder { color: var(--rand); }
+/* Ruhend wirken die Felder wie Text mit gestrichelter Unterlinie; über der Zeile zeigen sie sich als Eingabefelder. */
+.kader-tabelle tbody tr:hover, .kader-tabelle tbody tr:focus-within { background: var(--feld-hell); }
+.kader-tabelle tbody tr:hover > td:first-child, .kader-tabelle tbody tr:focus-within > td:first-child { box-shadow: inset 3px 0 0 var(--feld); }
+.kader-tabelle .feld { width: 100%; padding: .22rem .45rem; cursor: text; background: transparent; border-color: transparent; border-bottom: 1px dashed var(--rand); }
+.kader-tabelle tr:hover .feld { background: var(--flaeche); border: 1px solid var(--gedaempft); }
+.kader-tabelle tr .feld:hover { border-color: var(--feld); }
+.kader-tabelle tr .feld:focus { background: var(--flaeche); border: 1px solid var(--akzent); }
+.kader-tabelle .feld::placeholder { color: var(--gedaempft); opacity: .6; }
+.kader-tabelle input[type="checkbox"] { cursor: pointer; }
 .kader-tabelle .feld.nummer { font-family: var(--familie-zahl); font-size: 1.2rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .kader-tabelle tr.torwart .feld.nummer { color: var(--feld); }
 .entfernen { width: 1.9rem; height: 1.9rem; padding: 0; font-size: 1.2rem; line-height: 1; color: var(--gedaempft); background: none; border: 1px solid transparent; border-radius: var(--radius); opacity: .5; }
