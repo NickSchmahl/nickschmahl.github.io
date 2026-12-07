@@ -1,4 +1,5 @@
 import type { Ereignis, Spieler } from '../domain/ereignis';
+import type { LetztesAufgebot } from '../domain/spieltag';
 
 export interface Spiel {
   id: string;
@@ -7,7 +8,7 @@ export interface Spiel {
   datum: string;
   ereignisse: Ereignis[];
   /**
-   * Der Kader beim Spielstart. Ein fortgesetztes Spiel nimmt ihn, nicht den
+   * Der Spieltagskader beim Spielstart. Ein fortgesetztes Spiel nimmt ihn, nicht den
    * gerade gespeicherten Kader, der inzwischen ein anderer sein kann. Fehlt bei
    * Spielständen von vor dieser Änderung.
    */
@@ -82,7 +83,18 @@ export async function kaderLaden(): Promise<Spieler[]> {
   return (await lesen<Spieler[]>(SPEICHER_KADER, 'aktuell')) ?? [];
 }
 
-export async function spielAnlegen(gegner: string, datum: string, kader?: readonly Spieler[]): Promise<Spiel> {
+const SCHLUESSEL_LETZTES_AUFGEBOT = 'letztes-aufgebot';
+
+/**
+ * Legt das Spiel an und markiert es als laufend. Mit `aufgebot` wird außerdem
+ * gemerkt, wer dabei war und anfing, damit das nächste Spiel damit vorbelegt ist.
+ */
+export async function spielAnlegen(
+  gegner: string,
+  datum: string,
+  kader?: readonly Spieler[],
+  aufgebot?: LetztesAufgebot,
+): Promise<Spiel> {
   const spiel: Spiel = { id: `${datum}-${Date.now()}`, gegner, datum, ereignisse: [] };
   if (kader) spiel.kader = [...kader];
   const db = await datenbank();
@@ -93,8 +105,13 @@ export async function spielAnlegen(gegner: string, datum: string, kader?: readon
   const abschluss = transaktionAbschliessen(tx);
   tx.objectStore(SPEICHER_SPIELE).put(spiel);
   tx.objectStore(SPEICHER_META).put(spiel.id, 'laufend');
+  if (aufgebot) tx.objectStore(SPEICHER_META).put(aufgebot, SCHLUESSEL_LETZTES_AUFGEBOT);
   await abschluss;
   return spiel;
+}
+
+export async function letztesAufgebotLaden(): Promise<LetztesAufgebot | undefined> {
+  return lesen<LetztesAufgebot>(SPEICHER_META, SCHLUESSEL_LETZTES_AUFGEBOT);
 }
 
 export async function spielLaden(spielId: string): Promise<Spiel | undefined> {

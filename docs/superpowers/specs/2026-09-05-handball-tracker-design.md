@@ -339,7 +339,7 @@ Drei Bildschirme, in dieser Reihenfolge durchlaufen — dazu die Auswertung als
 vierter, der aus der Erfassung heraus geöffnet wird (siehe
 `2026-09-13-auswertung-design.md`).
 
-### Kader
+### Stammkader
 
 Eine Maske zum Anlegen und Pflegen der Mannschaft: Trikotnummer, Name,
 Kennzeichnung als Torwart. Zeilen lassen sich hinzufügen, ändern und löschen.
@@ -352,8 +352,19 @@ damit `07` und `7` nicht als zwei Spieler geführt werden.
 
 ### Spielstart
 
-Gegner und Datum eintragen, Startaufstellung wählen — sechs Feldspieler und ein
-Torwart. Das erzeugt die ersten Wechsel-Ereignisse. Danach startet die Uhr mit
+Gegner und Datum eintragen, dann den **Spieltagskader** festlegen: In der Karte
+„Heute dabei“ steht der ganze Stammkader als kleine Nummernchips, angetippt ist,
+wer heute da ist. Vorbelegt ist das Aufgebot vom letzten Spielstart (Knopf
+„wie gegen …“ stellt es wieder her), dazu gibt es „Alle“ und „Keine“. Ohne
+letztes Spiel sind alle dabei. Ein Gast, etwa aus der Jugend, lässt sich nur für
+dieses Spiel aufnehmen; er landet nicht im Stammkader und wird für das nächste
+Spiel nicht vorbelegt. Mehr als 16 und keine Torhüterin ergeben einen Hinweis,
+aber keine Sperre.
+
+Darunter die Startaufstellung, sechs Feldspieler und ein Torwart, aus dem
+Spieltagskader. Nur der Spieltagskader wird mit dem Spiel gespeichert: Er
+bildet die Bank in der Erfassung, den Kopf des Exports und den Bericht. Die
+Startaufstellung erzeugt die ersten Wechsel-Ereignisse. Danach startet die Uhr mit
 der Leertaste, und die Erfassung beginnt.
 
 ### Erfassung

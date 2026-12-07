@@ -7,7 +7,7 @@ import { kopfleiste } from './kopf';
 
 export { htmlEscapen };
 
-/** Zeigt die Kadermaske. Ruft `weiter` mit dem geprüften Kader auf, sobald gespeichert wurde. */
+/** Zeigt die Maske für den Stammkader. Ruft `weiter` mit dem geprüften Kader auf, sobald gespeichert wurde. */
 export async function zeigeKader(
   wurzel: HTMLElement,
   weiter: (kader: Spieler[]) => void,
@@ -23,7 +23,7 @@ export async function zeigeKader(
   function zeichne(fehler: string[] = []): void {
     wurzel.innerHTML = `
       <div class="seite">
-        ${kopfleiste('Kader')}
+        ${kopfleiste('Stammkader')}
         <main class="inhalt">
           <section class="karte">
             <h2 class="abschnitt-titel">Spielerinnen</h2>
@@ -45,7 +45,7 @@ export async function zeigeKader(
             </table>
             <div class="knopfzeile">
               <button type="button" class="knopf" id="zeile-dazu">Spielerin hinzufügen</button>
-              <button type="button" class="knopf primaer" id="speichern">Kader speichern und weiter</button>
+              <button type="button" class="knopf primaer" id="speichern">Speichern und weiter zum Spieltag</button>
             </div>
           </section>
           ${fehler.length ? `<ul class="fehler">${fehler.map((f) => `<li>${htmlEscapen(f)}</li>`).join('')}</ul>` : ''}

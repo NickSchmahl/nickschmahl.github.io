@@ -54,6 +54,8 @@ export interface Spieler {
   nummer: number;
   name: string;
   torwart: boolean;
+  /** Nur im Spieltagskader: spielt dieses eine Spiel mit, steht aber nicht im Stammkader. */
+  gast?: boolean;
 }
 
 export interface Hinweis {

@@ -9,6 +9,7 @@ import {
   laufendesSpiel,
   spielBeenden,
   datenbankLoeschen,
+  letztesAufgebotLaden,
 } from './speicher';
 import type { Ereignis, Spieler } from '../domain/ereignis';
 
@@ -89,5 +90,25 @@ describe('Speicher: Spiel', () => {
     await ereignisAnhaengen(spiel.id, e(1, 'GT'));
     await spielBeenden();
     expect((await spielLaden(spiel.id))?.ereignisse).toHaveLength(1);
+  });
+});
+
+describe('Speicher: letztes Aufgebot', () => {
+  it('gibt ohne bisheriges Spiel nichts zurück', async () => {
+    expect(await letztesAufgebotLaden()).toBeUndefined();
+  });
+
+  it('merkt sich das Aufgebot beim Spielstart, auch über das Spielende hinaus', async () => {
+    const aufgebot = { gegner: 'Eilbek', datum: '2026-12-06', dabei: [7, 12], start: [12] };
+    await spielAnlegen('Eilbek', '2026-12-06', KADER, aufgebot);
+    await spielBeenden();
+    expect(await letztesAufgebotLaden()).toEqual(aufgebot);
+  });
+
+  it('lässt das gemerkte Aufgebot stehen, wenn ein Spiel ohne Aufgebot angelegt wird', async () => {
+    const aufgebot = { gegner: 'Eilbek', datum: '2026-12-06', dabei: [7], start: [] };
+    await spielAnlegen('Eilbek', '2026-12-06', KADER, aufgebot);
+    await spielAnlegen('TSV Beispiel', '2026-12-13', KADER);
+    expect(await letztesAufgebotLaden()).toEqual(aufgebot);
   });
 });

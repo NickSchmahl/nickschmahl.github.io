@@ -115,7 +115,9 @@ Bericht fehlt. Dann gilt: nachfragen, und bis zur Antwort bleibt es stehen.
   raus. Gibt es einen Vornamen doppelt, bekommt die zweite den Anfangsbuchstaben
   des Nachnamens („Vanessa B."). Ein falscher Kader im Kopf deutet auf einen
   Fehler der App hin (früher: alter Kader nach dem Neuladen); dann ein Issue
-  prüfen.
+  prüfen. Seit es den Spieltagskader gibt, steht im Kopf nur, wer beim
+  Spielstart als dabei angetippt war. Gäste tragen `"gast": true`; das bleibt
+  stehen.
 - `seq` am Ende lückenlos neu vergeben. `wall` bleibt die echte Eingabezeit, eingefügte Ereignisse
   übernehmen `wall` vom Nachbarn.
 - `t` eingefügter Ereignisse richtet sich nach dem Nachbarn oder nach dem Bericht.

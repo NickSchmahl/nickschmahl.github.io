@@ -276,7 +276,7 @@ export function zeichneErfassung(wurzel: HTMLElement, a: Ansicht): void {
     const anzeige = anzeigeVon.get(s.nummer);
     return `<button type="button" class="${kachelKlassen(a, s, anzeige)}" data-aktion="nummer" data-nr="${s.nummer}">` +
       `<span class="nr">${s.nummer}</span>` +
-      `<span class="name"><span>${htmlEscapen(s.name)}</span>${s.torwart ? '<em>TW</em>' : ''}</span>` +
+      `<span class="name"><span>${htmlEscapen(s.name)}</span>${s.torwart ? '<em>TW</em>' : ''}${s.gast ? '<em>Gast</em>' : ''}</span>` +
       `<span class="kennzahlen">${kennzahlenHtml(werteVon.get(s.nummer), a.kachelwert)}</span>` +
       `<span class="strafe">${strafText(anzeige)}</span></button>`;
   };

@@ -174,6 +174,28 @@ button.pille { cursor: pointer; }
 .auswahl-kacheln .kachel .name { font-weight: 600; }
 .auswahl-kacheln .kachel.gewaehlt { border-color: var(--feld); box-shadow: inset 0 4px 0 var(--feld); }
 
+/* ---------- Spielstart: Spieltagskader ---------- */
+.abschnitt-titel { flex-wrap: wrap; row-gap: .5rem; }
+.abschnitt-titel b { white-space: nowrap; }
+.abschnitt-titel .titel-rechts { margin-left: auto; align-self: center; display: flex; flex-wrap: wrap; gap: .4rem; font-family: var(--familie-text); font-size: .85rem; text-transform: none; letter-spacing: 0; color: var(--schrift); }
+.meldezeile { display: flex; flex-wrap: wrap; gap: .4rem; }
+.kachel .name em.gast { color: var(--warnung); }
+/* Kleine Chips: auch 18 bis 20 Spielerinnen passen in zwei, drei Zeilen. Wer fehlt, ist gestrichelt und durchgestrichen. */
+.chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: .4rem; }
+.chip { display: flex; align-items: baseline; gap: .35rem; min-width: 0; padding: .3rem .55rem; font: inherit; color: var(--schrift); text-align: left; background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius); cursor: pointer; }
+.chip .nr { min-width: 1.5em; font-family: var(--familie-zahl); font-size: 1.3rem; font-weight: 700; line-height: 1.1; }
+.chip .name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .85rem; font-weight: 600; }
+.chip em { flex: none; font-style: normal; font-size: .62rem; font-weight: 700; color: var(--gedaempft); }
+.chip em.gast { color: var(--warnung); }
+.chip.an { background: var(--feld-hell); border-color: var(--feld); }
+.chip.an .nr { color: var(--feld); }
+.chip:not(.an) { color: var(--gedaempft); background: var(--bank); border-style: dashed; }
+.chip:not(.an) .name { font-weight: 400; text-decoration: line-through; text-decoration-color: var(--rand); }
+.gastform { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; padding: .8rem; background: var(--flaeche-2); border: 1px dashed var(--rand); border-radius: var(--radius); }
+.gastform .ankreuz { display: flex; align-items: center; gap: .35rem; padding-bottom: .5rem; }
+.gastform p { flex-basis: 100%; margin: 0; font-size: .8rem; }
+.gastform .gast-hinweis { color: var(--gedaempft); }
+
 .bericht-rahmen { padding: 1.5rem 1rem 3rem; }
 
 /* ---------- Verlauf bearbeiten ---------- */

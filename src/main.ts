@@ -8,7 +8,7 @@ import type { Spieler } from './domain/ereignis';
 import { zeigeKader } from './ui/kader';
 import { zeigeSpielstart } from './ui/spielstart';
 import { starteErfassung } from './ui/tastatur';
-import { kaderLaden, laufendesSpiel, spielBeenden } from './persistenz/speicher';
+import { kaderLaden, laufendesSpiel, letztesAufgebotLaden, spielBeenden } from './persistenz/speicher';
 
 // Die Schriften hängen als eigenes Stylesheet im Kopf; dieselben Regeln bettet der Bericht ein.
 const schriften = document.createElement('style');
@@ -21,10 +21,12 @@ const wurzel = document.querySelector<HTMLDivElement>('#app');
 if (!wurzel) throw new Error('#app fehlt in index.html');
 
 function vonVorn(): void {
-  void zeigeKader(wurzel!, (kader) => {
-    zeigeSpielstart(wurzel!, kader, (spielId) => {
-      void starteErfassung(wurzel!, kader, spielId);
-    }, vonVorn);
+  void zeigeKader(wurzel!, (stamm) => {
+    void letztesAufgebotLaden().then((letztes) => {
+      zeigeSpielstart(wurzel!, stamm, letztes, (spielId, kader) => {
+        void starteErfassung(wurzel!, kader, spielId);
+      }, vonVorn);
+    });
   }, auswerten);
 }
 
