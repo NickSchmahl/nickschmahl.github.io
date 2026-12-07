@@ -60,12 +60,16 @@ describe('Stammkader-Seite', () => {
     expect(html.slice(html.indexOf('<aside'))).toContain('<li>Nr. 7 ist doppelt</li>');
   });
 
-  it('bietet nur neuen Zeilen den Haken zum Übernehmen an und markiert die frisch einsortierte', () => {
-    const html = kaderHtml({ zeilen: [zeilen[0]!, { ...zeilen[2]!, neu: true }], frisch: 0, meldung: 'Nr. 7 Anna einsortiert' });
-    expect(html.match(/data-uebernehmen=/g)).toHaveLength(1);
-    expect(html).toContain('data-uebernehmen="1"');
+  it('markiert offene Zeilen und die frisch einsortierte; der Haken hat in jeder Zeile seinen Platz', () => {
+    const html = kaderHtml({
+      zeilen: [zeilen[0]!, { ...zeilen[1]!, offen: 'geaendert' }, { ...zeilen[2]!, offen: 'neu' }],
+      frisch: 0,
+      meldung: 'Nr. 7 Anna einsortiert',
+    });
+    expect(html.match(/data-uebernehmen=/g)).toHaveLength(3);
     expect(html).toContain('<tr class="frisch">');
-    expect(html).toContain('<tr class="neu">');
+    expect(html).toContain('<tr class="torwart offen">');
+    expect(html).toContain('<tr class="offen">');
     expect(html).toContain('✓ Nr. 7 Anna einsortiert');
   });
 });

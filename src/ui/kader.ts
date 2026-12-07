@@ -7,8 +7,12 @@ import { kopfleiste } from './kopf';
 
 export { htmlEscapen };
 
-/** Eine Zeile der Maske. `neu` heißt: gerade hinzugefügt, noch nicht übernommen und einsortiert. */
-export type Kaderzeile = Rohzeile & { neu?: boolean };
+/**
+ * Eine Zeile der Maske. `offen` heißt: noch nicht übernommen und einsortiert,
+ * entweder gerade hinzugefügt (`neu`) oder in Nummer oder Name geändert.
+ * `vorher` hält bei einer Änderung den alten Stand, damit Zurücktippen sie aufhebt.
+ */
+export type Kaderzeile = Rohzeile & { offen?: 'neu' | 'geaendert'; vorher?: { nummer: string; name: string } };
 
 /** Alles, was die Stammkader-Seite zeigt; `kaderHtml` macht daraus Markup ohne DOM. */
 export interface KaderAnsicht {
@@ -35,7 +39,7 @@ function zaehlerHtml(zeilen: readonly Rohzeile[]): string {
 }
 
 function klassen(z: Kaderzeile, frisch: boolean): string {
-  const liste = [z.torwart && 'torwart', z.neu && 'neu', frisch && 'frisch'].filter(Boolean);
+  const liste = [z.torwart && 'torwart', z.offen && 'offen', frisch && 'frisch'].filter(Boolean);
   return liste.length ? ` class="${liste.join(' ')}"` : '';
 }
 
@@ -57,7 +61,7 @@ export function kaderHtml(a: KaderAnsicht): string {
                   <td class="spalte-nr"><input class="feld nummer" data-feld="nummer" data-i="${i}" value="${htmlEscapen(z.nummer)}" inputmode="numeric" placeholder="–" aria-label="Nummer, Zeile ${i + 1}" /></td>
                   <td><input class="feld" data-feld="name" data-i="${i}" value="${htmlEscapen(z.name)}" placeholder="Name" aria-label="Name, Zeile ${i + 1}" /></td>
                   <td class="spalte-tw"><input data-feld="torwart" data-i="${i}" type="checkbox" ${z.torwart ? 'checked' : ''} aria-label="Torhüter:in, Zeile ${i + 1}" /></td>
-                  <td class="spalte-weg">${z.neu ? `<button type="button" class="uebernehmen" data-uebernehmen="${i}" title="Übernehmen und nach Nummer einsortieren (Enter im Namen)" aria-label="Zeile ${i + 1} übernehmen">✓</button>` : ''}<button type="button" class="entfernen" data-loeschen="${i}" title="Entfernen" aria-label="Zeile ${i + 1} entfernen">×</button></td>
+                  <td class="spalte-weg"><button type="button" class="uebernehmen" data-uebernehmen="${i}" title="Übernehmen und nach Nummer einsortieren (Enter im Namen)" aria-label="Zeile ${i + 1} übernehmen">✓</button><button type="button" class="entfernen" data-loeschen="${i}" title="Entfernen" aria-label="Zeile ${i + 1} entfernen">×</button></td>
                 </tr>`,
                   )
                   .join('')}
@@ -101,7 +105,7 @@ export async function zeigeKader(
     name: s.name,
     torwart: s.torwart,
   }));
-  if (zeilen.length === 0) zeilen = [{ nummer: '', name: '', torwart: false, neu: true }];
+  if (zeilen.length === 0) zeilen = [{ nummer: '', name: '', torwart: false, offen: 'neu' }];
 
   interface Zeichnen {
     fehler?: string[];
@@ -122,10 +126,10 @@ export async function zeigeKader(
       if (zaehler) zaehler.innerHTML = zaehlerHtml(zeilen);
     };
     const zeileDazu = (): void => {
-      zeilen.push({ nummer: '', name: '', torwart: false, neu: true });
+      zeilen.push({ nummer: '', name: '', torwart: false, offen: 'neu' });
       zeichne({ fokus: { i: zeilen.length - 1, feld: 'nummer' } });
     };
-    /** Übernimmt eine neue Zeile; mit `weiter` steht danach gleich die nächste leere bereit. */
+    /** Übernimmt eine offene Zeile; mit `weiter` steht danach gleich die nächste leere bereit. */
     const uebernehmen = (i: number, weiter: boolean): void => {
       const ergebnis = zeileEinsortieren(zeilen, i);
       if (!ergebnis.ok) {
@@ -134,10 +138,13 @@ export async function zeigeKader(
       }
       zeilen = ergebnis.zeilen;
       const zeile = zeilen[ergebnis.index];
-      if (zeile) delete zeile.neu;
-      const meldung = zeile ? `Nr. ${zeile.nummer.trim()} ${zeile.name.trim()} einsortiert` : undefined;
+      if (!zeile) return zeichne();
+      const war = zeile.offen;
+      delete zeile.offen;
+      delete zeile.vorher;
+      const meldung = `Nr. ${zeile.nummer.trim()} ${zeile.name.trim()} ${war === 'neu' ? 'einsortiert' : 'übernommen'}`;
       if (!weiter) return zeichne({ frisch: ergebnis.index, meldung });
-      zeilen.push({ nummer: '', name: '', torwart: false, neu: true });
+      zeilen.push({ nummer: '', name: '', torwart: false, offen: 'neu' });
       zeichne({ frisch: ergebnis.index, meldung, fokus: { i: zeilen.length - 1, feld: 'nummer' } });
     };
 
@@ -149,19 +156,34 @@ export async function zeigeKader(
         if (feld.dataset.feld === 'torwart') {
           zeile.torwart = feld.checked;
           feld.closest('tr')?.classList.toggle('torwart', feld.checked);
-        } else if (feld.dataset.feld === 'nummer') zeile.nummer = feld.value;
+          neuZaehlen();
+          return;
+        }
+        if (zeile.offen === undefined) {
+          zeile.offen = 'geaendert';
+          zeile.vorher = { nummer: zeile.nummer, name: zeile.name };
+        }
+        if (feld.dataset.feld === 'nummer') zeile.nummer = feld.value;
         else zeile.name = feld.value;
+        // Wer zum alten Stand zurücktippt, hat nichts zu übernehmen.
+        if (zeile.offen === 'geaendert' && zeile.vorher?.nummer === zeile.nummer && zeile.vorher.name === zeile.name) {
+          delete zeile.offen;
+          delete zeile.vorher;
+        }
+        feld.closest('tr')?.classList.toggle('offen', zeile.offen !== undefined);
         neuZaehlen();
       });
-      // Neue Zeile: Enter in der Nummer springt zum Namen, Enter im Namen übernimmt.
+      // Offene Zeile: Enter in der Nummer springt zum Namen, Enter im Namen übernimmt;
+      // bei einer neuen steht danach gleich die nächste leere bereit.
       // Sonst springt Enter in die nächste Zeile; in der letzten legt es eine neue an.
       feld.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' || feld.type === 'checkbox') return;
         e.preventDefault();
         const i = Number(feld.dataset.i);
-        if (zeilen[i]?.neu) {
+        const offen = zeilen[i]?.offen;
+        if (offen) {
           if (feld.dataset.feld === 'nummer') feldIn(i, 'name')?.focus();
-          else uebernehmen(i, true);
+          else uebernehmen(i, offen === 'neu');
         } else if (i >= zeilen.length - 1) zeileDazu();
         else feldIn(i + 1, 'nummer')?.focus();
       });
