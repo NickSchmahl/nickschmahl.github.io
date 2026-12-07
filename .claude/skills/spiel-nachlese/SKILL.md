@@ -96,6 +96,7 @@ Bericht fehlt. Dann gilt: nachfragen, und bis zur Antwort bleibt es stehen.
 | „Uhr vergessen anzumachen" | `U` mit der richtigen Zeit vor dem `UL` einfügen, `t` aller folgenden Ereignisse bis zur nächsten `U` um den Versatz erhöhen; ein versehentliches `US`/`UL`-Paar löschen |
 | Verwarnung gegen einen Offiziellen | bleibt Notiz, dafür gibt es keinen Code |
 | Gegnerische Verwarnungen | werden nicht erfasst |
+| `UL` genau eine Sekunde (`wall`) vor `ST`/`SF`/`PS`/`GS`/`GSF` | hat die App beim Siebenmeter selbst nachgeholt, weil die Uhr noch stand (seit Dezember 2026); stimmt meist. Wurde der Siebenmeter erst lange nach dem Wurf eingetragen, ist die Uhr um diese Verzögerung zurück – nur korrigieren, wenn der Spielbericht es zeigt |
 | `HZ` fehlt zur Halbzeit (nur eins am Spielende) | `HZ` bei genau 30:00 hinter dem Uhrstopp bzw. der `U` zur Halbzeit einfügen |
 | Ereignis der ersten Halbzeit nach 30:00 (z. B. Siebenmeter nach Ablauf) | `t` auf 30:00 setzen |
 | Spielende nach 60:00 (`US`/`HZ` bei 60:01) | `t` auf 60:00 setzen |
