@@ -75,7 +75,7 @@ describe('Hinweise zum Spieltagskader', () => {
   });
 
   it('weist auf eine fehlende Torhüterin hin, aber nicht bei leerem Kader', () => {
-    expect(spieltagsHinweise([feld(4)])).toEqual(['Keine Torhüterin dabei']);
+    expect(spieltagsHinweise([feld(4)])).toEqual(['Keine Torhüter*in dabei']);
     expect(spieltagsHinweise([])).toEqual([]);
   });
 });

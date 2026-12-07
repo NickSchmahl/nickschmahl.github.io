@@ -64,7 +64,7 @@ export function strafanzeigen(strafen: readonly Strafe[], jetztT: number): Straf
 /** Die Zeile unter der Eingabe. Steht ein Wurfcode, ersetzen die Positionsziffern die übliche Hilfe. */
 export function tastenhilfe(auswahl: boolean, positionGefragt: boolean): string {
   if (auswahl) {
-    return '<span><kbd>↑</kbd><kbd>↓</kbd> wählen</span><span>Zahl <kbd>⏎</kbd> Spielerin setzen</span><span><kbd>⌫</kbd> löschen</span><span><kbd>Esc</kbd> zurück zur Eingabe</span><span><kbd>Leertaste</kbd> Uhr</span>';
+    return '<span><kbd>↑</kbd><kbd>↓</kbd> wählen</span><span>Zahl <kbd>⏎</kbd> Spieler*in setzen</span><span><kbd>⌫</kbd> löschen</span><span><kbd>Esc</kbd> zurück zur Eingabe</span><span><kbd>Leertaste</kbd> Uhr</span>';
   }
   if (positionGefragt) {
     const positionen = Object.entries(POSITIONEN_KURZ).map(([ziffer, kurz]) => `<span><kbd>${ziffer}</kbd> ${kurz}</span>`);
@@ -207,7 +207,7 @@ function bearbeitenHtml(e: Ereignis, auswahl: Auswahl, a: Ansicht): string {
   }).join('');
   const getippt = auswahl.nummer === '' ? 'oder Nummer tippen' : `neue Nr. <b>${auswahl.nummer}</b> ⏎`;
   return `<li class="bearbeiten">
-      ${mitSpielerin ? `<span class="bearbeiten-titel">Spielerin ändern</span><div class="nummernwahl">${nummern}</div>` : ''}
+      ${mitSpielerin ? `<span class="bearbeiten-titel">Spieler*in ändern</span><div class="nummernwahl">${nummern}</div>` : ''}
       <div class="knopfzeile">
         <button type="button" class="knopf gefahr klein" data-aktion="loeschen">Löschen</button>
         <button type="button" class="knopf klein" data-aktion="schliessen">Fertig</button>

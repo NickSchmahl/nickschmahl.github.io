@@ -231,10 +231,10 @@ button.pille { cursor: pointer; }
 .kader-tabelle .spalte-nr { width: 3.6rem; }
 .kader-tabelle .spalte-tw { width: 3rem; text-align: center; }
 .kader-tabelle .spalte-weg { width: 2.25rem; text-align: right; }
-/* Ruhend wirken die Felder wie Text mit gestrichelter Unterlinie; über der Zeile zeigen sie sich als Eingabefelder. */
+/* Ruhend wirken die Felder wie Text; über der Zeile zeigen sie sich als Eingabefelder. */
 .kader-tabelle tbody tr:hover, .kader-tabelle tbody tr:focus-within { background: var(--feld-hell); }
 .kader-tabelle tbody tr:hover > td:first-child, .kader-tabelle tbody tr:focus-within > td:first-child { box-shadow: inset 3px 0 0 var(--feld); }
-.kader-tabelle .feld { width: 100%; padding: .22rem .45rem; cursor: text; background: transparent; border-color: transparent; border-bottom: 1px dashed var(--rand); }
+.kader-tabelle .feld { width: 100%; padding: .22rem .45rem; cursor: text; background: transparent; border-color: transparent; }
 .kader-tabelle tr:hover .feld { background: var(--flaeche); border: 1px solid var(--gedaempft); }
 .kader-tabelle tr .feld:hover { border-color: var(--feld); }
 .kader-tabelle tr .feld:focus { background: var(--flaeche); border: 1px solid var(--akzent); }

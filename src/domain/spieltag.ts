@@ -53,7 +53,7 @@ export function spieltagsHinweise(kader: readonly Spieler[]): string[] {
   if (kader.length > SPIELTAGSKADER_MAX) {
     hinweise.push(`${kader.length} dabei – auf den Spielbericht passen ${SPIELTAGSKADER_MAX}`);
   }
-  if (kader.length > 0 && !kader.some((s) => s.torwart)) hinweise.push('Keine Torhüterin dabei');
+  if (kader.length > 0 && !kader.some((s) => s.torwart)) hinweise.push('Keine Torhüter*in dabei');
   return hinweise;
 }
 
