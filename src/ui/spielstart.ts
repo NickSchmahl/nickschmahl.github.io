@@ -47,7 +47,7 @@ function gastHtml(a: SpielstartAnsicht): string {
   return `<div class="gastform">
       <label class="beschriftet">Nr. <input id="gast-nummer" class="feld" size="4" inputmode="numeric" value="${htmlEscapen(a.gast.nummer)}" /></label>
       <label class="beschriftet">Name <input id="gast-name" class="feld" value="${htmlEscapen(a.gast.name)}" /></label>
-      <label class="ankreuz"><input id="gast-torwart" type="checkbox" ${a.gast.torwart ? 'checked' : ''} /> Torhüterin</label>
+      <label class="ankreuz"><input id="gast-torwart" type="checkbox" ${a.gast.torwart ? 'checked' : ''} /> Torhüter:in</label>
       <button type="button" class="knopf" id="gast-dazu">Hinzufügen</button>
       <button type="button" class="knopf klein" id="gast-abbrechen">Abbrechen</button>
       ${a.gastFehler ? `<p class="fehler">${htmlEscapen(a.gastFehler)}</p>` : ''}

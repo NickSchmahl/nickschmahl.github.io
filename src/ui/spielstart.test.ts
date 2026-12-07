@@ -56,7 +56,7 @@ describe('Spielstart', () => {
 
   it('zeigt Hinweise, ohne den Start zu sperren', () => {
     const html = spielstartHtml(ansicht({ aufgebot: { dabei: new Set([4, 6]), start: new Set() } }));
-    expect(html).toContain('<span class="pille warnung">Keine Torhüterin dabei</span>');
+    expect(html).toContain('<span class="pille warnung">Keine Torhüter:in dabei</span>');
     expect(html).not.toContain('disabled');
   });
 
