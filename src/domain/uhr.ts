@@ -64,8 +64,23 @@ export function korrigieren(u: Uhrzustand, zielT: number, wallJetzt: number): Uh
   return { ...u, basisT: zielT, basisWall: wallJetzt };
 }
 
-/** Halbzeit oder Spielende: hält an und zählt den Abschnitt hoch. */
+/**
+ * So viele Sekunden vor dem Abschnittsende zählt ein Abschnittswechsel noch
+ * als pünktlich: Wer die Uhr zum Schlusspfiff eine Spur zu früh anhält oder
+ * nach einer Unterbrechung etwas zu spät wieder startet, bucht `HZ` trotzdem
+ * bei 30:00 bzw. 60:00.
+ */
+export const ABSCHNITTSENDE_TOLERANZ = 30;
+
+/** Die Spielzeit, die ein jetzt gebuchter Abschnittswechsel bekommt. */
+export function abschnittswechselZeit(u: Uhrzustand, wallJetzt: number): number {
+  const t = spielzeit(u, wallJetzt);
+  const ende = abschnittsende(u.abschnitt);
+  return t < ende && t >= ende - ABSCHNITTSENDE_TOLERANZ ? ende : t;
+}
+
+/** Halbzeit oder Spielende: hält an, rastet aufs Abschnittsende ein und zählt den Abschnitt hoch. */
 export function abschnittWechseln(u: Uhrzustand, wallJetzt: number): Uhrzustand {
   const gestoppt = anhalten(u, wallJetzt);
-  return { ...gestoppt, abschnitt: gestoppt.abschnitt + 1 };
+  return { ...gestoppt, basisT: abschnittswechselZeit(u, wallJetzt), abschnitt: gestoppt.abschnitt + 1 };
 }

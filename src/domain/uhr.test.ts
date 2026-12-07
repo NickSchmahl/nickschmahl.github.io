@@ -9,6 +9,8 @@ import {
   abschnittWechseln,
   abschnittsende,
   abgelaufen,
+  abschnittswechselZeit,
+  ABSCHNITTSENDE_TOLERANZ,
 } from './uhr';
 
 const T0 = 1_000_000_000_000;
@@ -91,5 +93,33 @@ describe('Uhr', () => {
     const u = korrigieren(starten(UHR_ANFANG, T0), 1810, T0);
     expect(spielzeit(u, T0 + 5_000)).toBe(1815);
     expect(abgelaufen(u, T0 + 5_000)).toBe(false);
+  });
+
+  describe('Abschnittswechsel kurz vor Ablauf (#8)', () => {
+    it('bucht die Halbzeit bei 30:00, wenn die Uhr eine Sekunde zu früh angehalten wurde', () => {
+      const u = { ...UHR_ANFANG, basisT: 1799 };
+      expect(abschnittswechselZeit(u, T0)).toBe(1800);
+      const danach = abschnittWechseln(u, T0);
+      expect(danach.basisT).toBe(1800);
+      expect(danach.abschnitt).toBe(2);
+      expect(danach.laeuft).toBe(false);
+    });
+
+    it('rastet auch bei laufender Uhr kurz vor Spielende auf 60:00 ein', () => {
+      const u = starten({ ...UHR_ANFANG, basisT: 3590, abschnitt: 2 }, T0);
+      expect(abschnittswechselZeit(u, T0 + 2_000)).toBe(3600);
+      expect(abschnittWechseln(u, T0 + 2_000).basisT).toBe(3600);
+    });
+
+    it(`lässt die Zeit stehen, wenn mehr als ${ABSCHNITTSENDE_TOLERANZ} Sekunden fehlen`, () => {
+      const u = { ...UHR_ANFANG, basisT: 1800 - ABSCHNITTSENDE_TOLERANZ - 1 };
+      expect(abschnittswechselZeit(u, T0)).toBe(u.basisT);
+      expect(abschnittWechseln(u, T0).basisT).toBe(u.basisT);
+    });
+
+    it('übernimmt eine Zeit über dem Abschnittsende unverändert', () => {
+      const u = { ...UHR_ANFANG, basisT: 1805 };
+      expect(abschnittswechselZeit(u, T0)).toBe(1805);
+    });
   });
 });

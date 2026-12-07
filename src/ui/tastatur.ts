@@ -13,8 +13,10 @@ import { baueEreignis } from '../eingabe/ereignisbau';
 import { baueNotiz, notizTaste, notizZeile } from '../eingabe/notiz';
 import type { Notizentwurf } from '../eingabe/notiz';
 import {
-  UHR_ANFANG, abgelaufen, abschnittWechseln, anhalten, korrigieren, spielzeit, starten, umschalten,
+  UHR_ANFANG, abgelaufen, abschnittWechseln, abschnittswechselZeit, anhalten, korrigieren, spielzeit, starten,
+  umschalten,
 } from '../domain/uhr';
+import { anpfiffNachholen } from '../domain/anpfiff';
 import type { Uhrzustand } from '../domain/uhr';
 import { ereignisseErsetzen, spielBeenden, spielLaden } from '../persistenz/speicher';
 import { aktualisiereZeit, zeichneErfassung } from './erfassung';
@@ -220,19 +222,28 @@ export async function starteErfassung(
     // nicht den vor der Korrektur gültigen — sonst verwirft ein späteres Neuladen,
     // Rückgängig oder Schließen der Korrektur die Korrektur wieder, weil Zustand.t
     // (und damit die daraus abgeleitete lokale Uhr) auf den alten Wert zurückfällt.
-    const e = roh.typ === 'U' && roh.zeit !== undefined ? { ...roh, t: roh.zeit } : roh;
+    let e = roh.typ === 'U' && roh.zeit !== undefined ? { ...roh, t: roh.zeit } : roh;
+    const wall = jetzt();
+    // Kurz vor Ablauf gebucht, gilt der Abschnittswechsel zum Abschnittsende (#8).
+    if (e.typ === 'HZ') e = { ...e, t: abschnittswechselZeit(uhr, wall) };
     stapel = merken(stapel, stand());
+    // Ein Siebenmeter wird angepfiffen: Stand die Uhr noch, läuft sie ab jetzt, eine Sekunde zurückgerechnet.
+    const nachgeholt = anpfiffNachholen(ereignisse, e, uhr, wall);
+    if (nachgeholt) {
+      ({ ereignisse, ereignis: e, uhr } = nachgeholt);
+      meldung = 'Uhr läuft wieder (Siebenmeter angepfiffen)';
+    }
     // Bei offener Aufstellung nach der Pause zählt ein Wechsel zum Anpfiff.
     const eingefuegt = ereignisEinfuegen(ereignisse, e);
     ereignisse = eingefuegt.ereignisse;
     if (eingefuegt.zumAnpfiff) meldung = 'Wechsel zählt zum Anpfiff';
 
     // Uhrereignisse wirken zusätzlich auf die Uhr selbst.
-    if (e.typ === 'U' && e.zeit !== undefined) uhr = korrigieren(uhr, e.zeit, jetzt());
-    if (e.typ === 'HZ') uhr = abschnittWechseln(uhr, jetzt());
-    if (e.typ === 'AZ' || e.typ === 'GAZ') uhr = anhalten(uhr, jetzt());
-    if (e.typ === 'UL') uhr = starten(uhr, jetzt());
-    if (e.typ === 'US') uhr = anhalten(uhr, jetzt());
+    if (e.typ === 'U' && e.zeit !== undefined) uhr = korrigieren(uhr, e.zeit, wall);
+    if (e.typ === 'HZ') uhr = abschnittWechseln(uhr, wall);
+    if (e.typ === 'AZ' || e.typ === 'GAZ') uhr = anhalten(uhr, wall);
+    if (e.typ === 'UL') uhr = starten(uhr, wall);
+    if (e.typ === 'US') uhr = anhalten(uhr, wall);
 
     await sichern();
     zeichne();
