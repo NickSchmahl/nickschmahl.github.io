@@ -4,7 +4,7 @@ import { spielzugkarteHtml, spielzugleisteHtml, spielzugwahlHtml } from './spiel
 describe('Karte „Spielzüge“', () => {
   it('zeigt je Spielzug Nummer und entschärften Namen zum Ändern', () => {
     const html = spielzugkarteHtml([{ nummer: '2', name: 'Kreuz "Mitte"' }]);
-    expect(html).toContain('data-spielzug="nummer" data-i="0" size="4" value="2"');
+    expect(html).toContain('data-spielzug="nummer" data-i="0" value="2"');
     expect(html).toContain('value="Kreuz &quot;Mitte&quot;"');
     expect(html).toContain('data-spielzug-loeschen="0"');
   });

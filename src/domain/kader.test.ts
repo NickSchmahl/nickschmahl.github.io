@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalisiereNummer, pruefeKader, passendeSpieler, startEreignisse, aufstellungsMeldung } from './kader';
+import { normalisiereNummer, pruefeKader, zeileEinsortieren, passendeSpieler, startEreignisse, aufstellungsMeldung } from './kader';
 import type { Spieler } from './ereignis';
 
 const KADER: Spieler[] = [
@@ -62,6 +62,14 @@ describe('Kader prüfen', () => {
     expect(ergebnis.ok).toBe(false);
   });
 
+  it('übergeht ganz leere Zeilen', () => {
+    const ergebnis = pruefeKader([
+      { nummer: '7', name: 'Anna', torwart: false },
+      { nummer: ' ', name: '', torwart: false },
+    ]);
+    expect(ergebnis).toEqual({ ok: true, kader: [{ nummer: 7, name: 'Anna', torwart: false }] });
+  });
+
   it('sortiert nach Trikotnummer', () => {
     const ergebnis = pruefeKader([
       { nummer: '12', name: 'Bea', torwart: true },
@@ -112,5 +120,31 @@ describe('Startaufstellung prüfen', () => {
     for (const anzahl of [0, 6, 8, 9]) {
       expect(aufstellungsMeldung(anzahl)).toBe('Bitte 7 Spieler:innen aufstellen.');
     }
+  });
+});
+
+describe('Neue Zeile einsortieren', () => {
+  const z = (nummer: string, name = 'X') => ({ nummer, name, torwart: false });
+
+  it('sortiert nach Nummer ein und lässt die anderen, wie sie sind', () => {
+    const ergebnis = zeileEinsortieren([z('3'), z('11'), z('20'), z('7', 'Neu')], 3);
+    expect(ergebnis.ok && ergebnis.zeilen.map((r) => r.nummer)).toEqual(['3', '7', '11', '20']);
+    expect(ergebnis.ok && ergebnis.index).toBe(1);
+  });
+
+  it('stellt eine große Nummer ans Ende der nummerierten, vor noch leere Zeilen', () => {
+    const ergebnis = zeileEinsortieren([z('3'), z('', ''), z('99', 'Neu')], 2);
+    expect(ergebnis.ok && ergebnis.zeilen.map((r) => r.nummer)).toEqual(['3', '99', '']);
+  });
+
+  it('erkennt 07 als 7 und weist doppelte Nummern ab', () => {
+    const ergebnis = zeileEinsortieren([z('7'), z('07', 'Neu')], 1);
+    expect(ergebnis).toEqual({ ok: false, fehler: 'Nr. 7 ist schon vergeben', feld: 'nummer' });
+  });
+
+  it('verlangt Nummer und Namen', () => {
+    expect(zeileEinsortieren([z('', 'Neu')], 0)).toEqual({ ok: false, fehler: 'Bitte eine Trikotnummer eintragen', feld: 'nummer' });
+    expect(zeileEinsortieren([z('x', 'Neu')], 0).ok).toBe(false);
+    expect(zeileEinsortieren([z('5', ' ')], 0)).toEqual({ ok: false, fehler: 'Nr. 5 hat keinen Namen', feld: 'name' });
   });
 });

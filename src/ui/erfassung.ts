@@ -227,7 +227,7 @@ function bearbeitenHtml(e: Ereignis, auswahl: Auswahl, a: Ansicht): string {
   }).join('');
   const getippt = auswahl.nummer === '' ? 'oder Nummer tippen' : `neue Nr. <b>${auswahl.nummer}</b> ⏎`;
   return `<li class="bearbeiten">
-      ${mitSpielerin ? `<span class="bearbeiten-titel">Spielerin ändern</span><div class="nummernwahl">${nummern}</div>` : ''}
+      ${mitSpielerin ? `<span class="bearbeiten-titel">Spieler:in ändern</span><div class="nummernwahl">${nummern}</div>` : ''}
       ${spielzugwahlHtml(a.ereignisse, e.seq, a.spielzuege)}
       <div class="knopfzeile">
         <button type="button" class="knopf gefahr klein" data-aktion="loeschen">Löschen</button>

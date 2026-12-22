@@ -3,28 +3,24 @@ import { ansageZuAbschluss, istAbschluss, istAnsage } from '../domain/spielzug';
 import type { Spielzug, Spielzugzeile } from '../domain/spielzug';
 import { htmlEscapen } from '../bericht/html';
 
-/** Die Karte in der Stammkader-Maske. Die Nummer wird im Spiel hinter `X` getippt. */
+/** Die Karte unter der Kaderliste. Die Nummer wird im Spiel hinter `X` getippt. */
 export function spielzugkarteHtml(zeilen: readonly Spielzugzeile[]): string {
-  const tabelle = zeilen.length === 0 ? '' : `<table class="tabelle">
-              <thead><tr><th>Nr.</th><th>Name</th><th></th></tr></thead>
+  const tabelle = zeilen.length === 0 ? '' : `<table class="tabelle kader-tabelle">
+              <thead><tr><th class="spalte-nr">Nr.</th><th>Name</th><th class="spalte-weg"><span class="unsichtbar">Entfernen</span></th></tr></thead>
               <tbody>
                 ${zeilen.map((z, i) => `
                 <tr>
-                  <td><input class="feld" data-spielzug="nummer" data-i="${i}" size="4" value="${htmlEscapen(z.nummer)}" inputmode="numeric" /></td>
-                  <td><input class="feld" data-spielzug="name" data-i="${i}" size="28" value="${htmlEscapen(z.name)}" /></td>
-                  <td><button type="button" class="knopf gefahr klein" data-spielzug-loeschen="${i}">Entfernen</button></td>
+                  <td class="spalte-nr"><input class="feld nummer" data-spielzug="nummer" data-i="${i}" value="${htmlEscapen(z.nummer)}" inputmode="numeric" placeholder="–" aria-label="Nummer, Spielzug ${i + 1}" /></td>
+                  <td><input class="feld" data-spielzug="name" data-i="${i}" value="${htmlEscapen(z.name)}" placeholder="Name" aria-label="Name, Spielzug ${i + 1}" /></td>
+                  <td class="spalte-weg"><button type="button" class="entfernen" data-spielzug-loeschen="${i}" title="Entfernen" aria-label="Spielzug ${i + 1} entfernen">×</button></td>
                 </tr>`).join('')}
               </tbody>
             </table>`;
-  return `<section class="karte">
+  return `<section class="karte kader-karte">
             <h2 class="abschnitt-titel">Spielzüge</h2>
             <p class="kartenhinweis">Freiwillig. Im Spiel sagst du sie per Klick oder mit <kbd>X</kbd> und der Nummer an.</p>
             ${tabelle}
-            <div class="knopfzeile">
-              <button type="button" class="knopf" id="spielzug-dazu">Spielzug hinzufügen</button>
-              <button type="button" class="knopf" id="spielzuege-ausgeben">Spielzüge als JSON sichern</button>
-              <label class="knopf datei">Spielzüge aus JSON laden<input id="spielzuege-einlesen" type="file" accept="application/json" /></label>
-            </div>
+            <button type="button" class="zeile-dazu" id="spielzug-dazu">+ Spielzug hinzufügen</button>
           </section>`;
 }
 
