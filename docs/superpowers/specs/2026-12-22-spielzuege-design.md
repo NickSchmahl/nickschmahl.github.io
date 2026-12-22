@@ -134,7 +134,8 @@ Abschnitt „Spielzüge“ nach „Wurfbild“, nur wenn es Ansagen gibt.
   Unterscheidbarkeit bei Farbfehlsichtigkeit geprüft und kommen als Tokens in
   `tokens.css`: hell `#178a5f #7a55b5 #a87400 #1f6f9f #c9303a`, dunkel
   `#1fa876 #9a78dc #c98f1e #3f97c9 #e65a5a`.
-- Rechts „5 von 9“: Tore und geholte Siebenmeter von allen Ansagen.
+- Rechts „5 von 9“: Tore und geholte Siebenmeter von allen Ansagen ohne die
+  abgelösten.
 - Abgelöste Ansagen zählen nicht in den Balken. Gab es welche, steht das als Satz
   darunter.
 - Keine zusätzliche Tabelle. Im Markdown ersetzt eine Tabelle die Balken, und der

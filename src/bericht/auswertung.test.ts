@@ -307,7 +307,7 @@ describe('Bericht: Spielzüge', () => {
 
   it('nennt abgelöste Ansagen als Satz', () => {
     const h = mit(e('X', 1000, { spielzug: 2 }), e('X', 1005, { spielzug: 3 }), e('T', 1010, { spieler: 7 }));
-    expect(h).toContain('Durch eine weitere Ansage abgelöst: 2 Leerkreuzung 1×.');
+    expect(h).toContain('Durch eine weitere Ansage abgelöst und nicht mitgezählt: 2 Leerkreuzung 1×.');
   });
 
   it('kommt mit einer einzigen, abgelösten und offenen Ansage zurecht', () => {

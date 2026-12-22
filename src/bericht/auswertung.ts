@@ -309,7 +309,7 @@ function spielzugAbschnitt(ereignisse: readonly Ereignis[], spielzuege: readonly
   const { zeilen, abgeloest } = spielzugbilanz(ereignisse);
   if (zeilen.length === 0) return '';
   const abgeloestText = abgeloest.length === 0 ? ''
-    : ` Durch eine weitere Ansage abgelöst: ${abgeloest.map((a) => `${htmlEscapen(spielzugName(spielzuege, a.spielzug))} ${a.anzahl}×`).join(', ')}.`;
+    : ` Durch eine weitere Ansage abgelöst und nicht mitgezählt: ${abgeloest.map((a) => `${htmlEscapen(spielzugName(spielzuege, a.spielzug))} ${a.anzahl}×`).join(', ')}.`;
   return `<h2>Spielzüge</h2>
     ${spielzugbalken(zeilen, spielzuege)}
     <p class="hinweis">Rechts: Tore und herausgeholte Siebenmeter von allen Ansagen.${abgeloestText}</p>`;
