@@ -44,6 +44,17 @@ describe('Export: JSONL', () => {
     expect(JSON.parse(zeilen[1] ?? '')).toEqual(EREIGNISSE[0]);
   });
 
+  it('nimmt die Spielzüge des Spiels in die Kopfzeile und liest sie zurück', () => {
+    const spielzuege = [{ nummer: 2, name: 'Leerkreuzung' }];
+    const text = alsJsonl({ ...SPIEL, ereignisse: EREIGNISSE, spielzuege }, KADER);
+    expect(ausJsonl(text, { kader: [] }).spiel.spielzuege).toEqual(spielzuege);
+  });
+
+  it('liest Dateien ohne Spielzüge wie bisher', () => {
+    const text = alsJsonl({ ...SPIEL, ereignisse: EREIGNISSE }, KADER);
+    expect(ausJsonl(text, { kader: [] }).spiel).not.toHaveProperty('spielzuege');
+  });
+
   it('liest die eigene Ausgabe verlustfrei zurück', () => {
     const text = alsJsonl({ ...SPIEL, ereignisse: EREIGNISSE }, KADER);
     const { spiel, kader } = ausJsonl(text, { kader: [] });

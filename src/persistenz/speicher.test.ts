@@ -10,6 +10,8 @@ import {
   spielBeenden,
   datenbankLoeschen,
   letztesAufgebotLaden,
+  spielzuegeLaden,
+  spielzuegeSpeichern,
 } from './speicher';
 import type { Ereignis, Spieler } from '../domain/ereignis';
 
@@ -110,5 +112,31 @@ describe('Speicher: letztes Aufgebot', () => {
     await spielAnlegen('Eilbek', '2026-12-06', KADER, aufgebot);
     await spielAnlegen('TSV Beispiel', '2026-12-13', KADER);
     expect(await letztesAufgebotLaden()).toEqual(aufgebot);
+  });
+});
+
+describe('Speicher: Spielzüge', () => {
+  const LISTE = [{ nummer: 1, name: 'Kreuz Mitte' }, { nummer: 2, name: 'Jugo' }];
+
+  it('gibt ohne gespeicherte Spielzüge eine leere Liste zurück', async () => {
+    expect(await spielzuegeLaden()).toEqual([]);
+  });
+
+  it('behält die Spielzüge über das Spielende hinaus', async () => {
+    await spielzuegeSpeichern(LISTE);
+    await spielAnlegen('TSV Beispiel', '2026-12-22', KADER);
+    await spielBeenden();
+    expect(await spielzuegeLaden()).toEqual(LISTE);
+  });
+
+  it('merkt sich im Spiel die Liste vom Spielstart, auch wenn sie sich danach ändert', async () => {
+    const spiel = await spielAnlegen('TSV Beispiel', '2026-12-22', KADER, undefined, LISTE);
+    await spielzuegeSpeichern([{ nummer: 1, name: 'Etwas anderes' }]);
+    expect((await spielLaden(spiel.id))?.spielzuege).toEqual(LISTE);
+  });
+
+  it('lässt das Feld weg, wenn es keine Spielzüge gibt', async () => {
+    const spiel = await spielAnlegen('TSV Beispiel', '2026-12-22', KADER, undefined, []);
+    expect(spiel).not.toHaveProperty('spielzuege');
   });
 });

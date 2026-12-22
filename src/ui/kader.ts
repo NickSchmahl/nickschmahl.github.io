@@ -1,11 +1,17 @@
 import type { Spieler } from '../domain/ereignis';
 import { pruefeKader } from '../domain/kader';
 import type { Rohzeile } from '../domain/kader';
-import { kaderLaden, kaderSpeichern } from '../persistenz/speicher';
+import { naechsteFreie, pruefeSpielzuege } from '../domain/spielzug';
+import type { Spielzug, Spielzugzeile } from '../domain/spielzug';
+import { kaderLaden, kaderSpeichern, spielzuegeLaden, spielzuegeSpeichern } from '../persistenz/speicher';
 import { htmlEscapen } from '../bericht/html';
 import { kopfleiste } from './kopf';
+import { spielzugkarteHtml } from './spielzuege';
 
 export { htmlEscapen };
+
+const alsZeilen = (spielzuege: readonly Spielzug[]): Spielzugzeile[] =>
+  spielzuege.map((s) => ({ nummer: String(s.nummer), name: s.name }));
 
 /** Zeigt die Maske für den Stammkader. Ruft `weiter` mit dem geprüften Kader auf, sobald gespeichert wurde. */
 export async function zeigeKader(
@@ -19,6 +25,7 @@ export async function zeigeKader(
     torwart: s.torwart,
   }));
   if (zeilen.length === 0) zeilen = [{ nummer: '', name: '', torwart: false }];
+  let spielzugzeilen = alsZeilen(await spielzuegeLaden());
 
   function zeichne(fehler: string[] = []): void {
     wurzel.innerHTML = `
@@ -45,10 +52,13 @@ export async function zeigeKader(
             </table>
             <div class="knopfzeile">
               <button type="button" class="knopf" id="zeile-dazu">Spielerin hinzufügen</button>
-              <button type="button" class="knopf primaer" id="speichern">Speichern und weiter zum Spieltag</button>
             </div>
           </section>
+          ${spielzugkarteHtml(spielzugzeilen)}
           ${fehler.length ? `<ul class="fehler">${fehler.map((f) => `<li>${htmlEscapen(f)}</li>`).join('')}</ul>` : ''}
+          <div class="knopfzeile">
+            <button type="button" class="knopf primaer" id="speichern">Speichern und weiter zum Spieltag</button>
+          </div>
           <section class="karte">
             <h2 class="abschnitt-titel">Dateien</h2>
             <div class="knopfzeile">
@@ -83,13 +93,57 @@ export async function zeigeKader(
       zeichne();
     });
 
-    wurzel.querySelector('#speichern')?.addEventListener('click', async () => {
-      const ergebnis = pruefeKader(zeilen);
+    wurzel.querySelectorAll<HTMLInputElement>('input[data-spielzug]').forEach((feld) => {
+      feld.addEventListener('input', () => {
+        const zeile = spielzugzeilen[Number(feld.dataset.i)];
+        if (!zeile) return;
+        if (feld.dataset.spielzug === 'nummer') zeile.nummer = feld.value;
+        else zeile.name = feld.value;
+      });
+    });
+
+    wurzel.querySelectorAll<HTMLButtonElement>('button[data-spielzug-loeschen]').forEach((knopf) => {
+      knopf.addEventListener('click', () => {
+        spielzugzeilen.splice(Number(knopf.dataset.spielzugLoeschen), 1);
+        zeichne();
+      });
+    });
+
+    wurzel.querySelector('#spielzug-dazu')?.addEventListener('click', () => {
+      spielzugzeilen.push({ nummer: naechsteFreie(spielzugzeilen), name: '' });
+      zeichne();
+      wurzel.querySelector<HTMLInputElement>(`input[data-spielzug="name"][data-i="${spielzugzeilen.length - 1}"]`)?.focus();
+    });
+
+    wurzel.querySelector('#spielzuege-ausgeben')?.addEventListener('click', () => {
+      const ergebnis = pruefeSpielzuege(spielzugzeilen);
       if (!ergebnis.ok) {
         zeichne(ergebnis.fehler);
         return;
       }
+      herunterladen('spielzuege.json', JSON.stringify(ergebnis.spielzuege, null, 2));
+    });
+
+    wurzel.querySelector<HTMLInputElement>('#spielzuege-einlesen')?.addEventListener('change', async (ereignis) => {
+      const datei = (ereignis.target as HTMLInputElement).files?.[0];
+      if (!datei) return;
+      try {
+        spielzugzeilen = alsZeilen(JSON.parse(await datei.text()) as Spielzug[]);
+        zeichne();
+      } catch {
+        zeichne(['Die Datei enthält keine Spielzüge.']);
+      }
+    });
+
+    wurzel.querySelector('#speichern')?.addEventListener('click', async () => {
+      const ergebnis = pruefeKader(zeilen);
+      const spielzuege = pruefeSpielzuege(spielzugzeilen);
+      if (!ergebnis.ok || !spielzuege.ok) {
+        zeichne([...(ergebnis.ok ? [] : ergebnis.fehler), ...(spielzuege.ok ? [] : spielzuege.fehler)]);
+        return;
+      }
       await kaderSpeichern(ergebnis.kader);
+      await spielzuegeSpeichern(spielzuege.spielzuege);
       weiter(ergebnis.kader);
     });
 

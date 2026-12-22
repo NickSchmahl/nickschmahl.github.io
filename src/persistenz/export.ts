@@ -2,6 +2,7 @@ import type { Ereignis, Spieler } from '../domain/ereignis';
 import { gegnerJeAbschnitt, wurfbild } from '../domain/auswertung';
 import type { Gegnerkennzahlen, Torbilanz } from '../domain/auswertung';
 import type { Zustand } from '../domain/reduzierer';
+import type { Spielzug } from '../domain/spielzug';
 import type { SpielerStatistik } from '../domain/statistik';
 import { ballverluste, leistungsindex, teamstatistik } from '../domain/statistik';
 import { PARADEN, findeEintrag } from '../domain/katalog';
@@ -9,14 +10,15 @@ import { POSITIONEN, alsUhrzeit } from '../eingabe/grammatik';
 import { NOTIZ_CODE, notizen } from '../eingabe/notiz';
 import type { Spiel } from './speicher';
 
-interface JsonlKopf { kopf: 1; gegner: string; datum: string; kader: Spieler[] }
+interface JsonlKopf { kopf: 1; gegner: string; datum: string; kader: Spieler[]; spielzuege?: Spielzug[] }
 
 /**
- * Erste Zeile ist der Kopf mit Gegner, Datum und Kader — sonst wären in der
- * Datei nur Nummern. Der Schlüssel `kopf` kommt in keinem Ereignis vor.
+ * Erste Zeile ist der Kopf mit Gegner, Datum, Kader und Spielzügen — sonst wären
+ * in der Datei nur Nummern. Der Schlüssel `kopf` kommt in keinem Ereignis vor.
  */
 export function alsJsonl(spiel: Spiel, kader: readonly Spieler[]): string {
   const kopf: JsonlKopf = { kopf: 1, gegner: spiel.gegner, datum: spiel.datum, kader: [...kader] };
+  if (spiel.spielzuege) kopf.spielzuege = spiel.spielzuege;
   return [JSON.stringify(kopf), ...spiel.ereignisse.map((e) => JSON.stringify(e))].join('\n');
 }
 
@@ -53,7 +55,9 @@ export function ausJsonl(text: string, ersatz: JsonlErsatz): { spiel: Spiel; kad
 
   const { gegner, datum } = kopf ?? ausDateiname(ersatz.dateiname);
   const kader = kopf?.kader ?? [...ersatz.kader];
-  return { spiel: { id: `import-${datum}-${gegner}`, gegner, datum, ereignisse }, kader };
+  const spiel: Spiel = { id: `import-${datum}-${gegner}`, gegner, datum, ereignisse };
+  if (kopf?.spielzuege) spiel.spielzuege = kopf.spielzuege;
+  return { spiel, kader };
 }
 
 const CSV_KOPF = [

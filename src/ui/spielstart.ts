@@ -12,7 +12,7 @@ import {
   vorbelegung,
 } from '../domain/spieltag';
 import type { Aufgebot, LetztesAufgebot } from '../domain/spieltag';
-import { spielAnlegen, ereignisAnhaengen } from '../persistenz/speicher';
+import { spielAnlegen, ereignisAnhaengen, spielzuegeLaden } from '../persistenz/speicher';
 import { htmlEscapen } from './kader';
 import { kopfleiste } from './kopf';
 
@@ -223,7 +223,8 @@ export function zeigeSpielstart(
 
       const kader = spieltagskader(ansicht.alle, ansicht.aufgebot.dabei);
       const start = [...ansicht.aufgebot.start].sort((a, b) => a - b);
-      const spiel = await spielAnlegen(gegner, ansicht.datum, kader, aufgebotMerken(gegner, ansicht.datum, kader, start));
+      const aufgebot = aufgebotMerken(gegner, ansicht.datum, kader, start);
+      const spiel = await spielAnlegen(gegner, ansicht.datum, kader, aufgebot, await spielzuegeLaden());
       for (const e of startEreignisse(start, new Date().toISOString())) {
         await ereignisAnhaengen(spiel.id, e);
       }
