@@ -1,4 +1,8 @@
+import type { Ereignis } from './ereignis';
 import { normalisiereNummer } from './kader';
+import { PARADEN, findeEintrag } from './katalog';
+import { neuNummerieren } from './korrektur';
+import { BALLVERLUSTE, TECHNISCHE_FEHLER } from './statistik';
 
 export interface Spielzug {
   /** Wird im Spiel getippt: `X2` ist Spielzug 2. */
@@ -50,4 +54,163 @@ export function naechsteFreie(zeilen: readonly Spielzugzeile[]): string {
   let n = 1;
   while (belegt.has(n)) n += 1;
   return String(n);
+}
+
+export const SPIELZUG_CODE = 'X';
+
+/**
+ * Kommt nach einem Fehlwurf so schnell wieder eine eigene Aktion, war der Ball
+ * nicht beim Gegner (Abpraller, Ecke), und ihr Ergebnis zählt. In neun Spielen
+ * lagen zwischen einem eigenen Tor und dem nächsten eigenen Wurf nie unter 22 Sekunden.
+ */
+export const ZWEITE_CHANCE_SEKUNDEN = 20;
+
+/** Oft steht die Ansage im Log, bevor der Ballgewinn oder das Gegentor davor getippt ist. */
+export const ZU_FRUEH_SEKUNDEN = 10;
+
+export type Ausgang =
+  | 'tor'
+  | 'siebenmeter'
+  | 'fehlwurf'
+  | 'ballverlust'
+  | 'technischerFehler'
+  /** Ohne erfasstes Ende. */
+  | 'offen'
+  /** Vor dem Abschluss kam eine weitere Ansage; das Ergebnis gehört ihr. */
+  | 'abgeloest';
+
+export interface Ansage {
+  /** Das `X`-Ereignis. */
+  seq: number;
+  t: number;
+  spielzug: number;
+  ausgang: Ausgang;
+}
+
+/** Der Ausgang, den ein eigener Abschluss ergibt; `undefined` bei allem anderen. */
+function abschluss(e: Ereignis): Ausgang | undefined {
+  const eintrag = findeEintrag(e.typ);
+  if (!eintrag) return undefined;
+  if (eintrag.wirkung === 'treffer') return 'tor';
+  if (eintrag.wirkung === 'wurf') return 'fehlwurf';
+  // Der Spielzug hat funktioniert, sobald der Siebenmeter gepfiffen ist.
+  if (eintrag.code === 'SH' || istSiebenmeterwurf(e)) return 'siebenmeter';
+  if (BALLVERLUSTE.includes(eintrag.code)) return 'ballverlust';
+  if (TECHNISCHE_FEHLER.includes(eintrag.code)) return 'technischerFehler';
+  return undefined;
+}
+
+function istSiebenmeterwurf(e: Ereignis): boolean {
+  const wirkung = findeEintrag(e.typ)?.wirkung;
+  return wirkung === 'siebenmeter_treffer' || wirkung === 'siebenmeter_fehl';
+}
+
+export const istAnsage = (e: Ereignis): boolean => findeEintrag(e.typ)?.wirkung === 'spielzug';
+export const istAbschluss = (e: Ereignis): boolean => abschluss(e) !== undefined;
+
+/** Zeigt, dass der Gegner den Ball hat oder bis eben hatte. */
+function istGegneraktion(e: Ereignis): boolean {
+  const eintrag = findeEintrag(e.typ);
+  if (!eintrag) return false;
+  return eintrag.wirkung === 'gegentor' || eintrag.wirkung === 'gegnerwurf'
+    || PARADEN.includes(eintrag.code) || ['SV', 'BG', 'GAZ'].includes(eintrag.code);
+}
+
+const istAbschnittswechsel = (e: Ereignis): boolean => findeEintrag(e.typ)?.code === 'HZ';
+
+interface Zuordnung {
+  ansagen: Ansage[];
+  /** Die Ansage, zu der noch nichts passiert ist. */
+  laufend: Ansage | undefined;
+  /** Zu welcher Ansage ein Abschluss gehört, nach `seq` des Abschlusses. */
+  zuAbschluss: Map<number, Ansage>;
+}
+
+function zuordnen(ereignisse: readonly Ereignis[]): Zuordnung {
+  const ansagen: Ansage[] = [];
+  const zuAbschluss = new Map<number, Ansage>();
+  let laufend: Ansage | undefined;
+  /** Die Ansage, deren Angriff nach einem Abschluss noch weitergehen kann. */
+  let nachspiel: { ansage: Ansage; t: number; art: 'fehlwurf' | 'siebenmeter' } | undefined;
+
+  for (const e of ereignisse) {
+    if (istAnsage(e) && e.spielzug !== undefined) {
+      if (laufend) laufend.ausgang = 'abgeloest';
+      laufend = { seq: e.seq, t: e.t, spielzug: e.spielzug, ausgang: 'offen' };
+      ansagen.push(laufend);
+      nachspiel = undefined;
+      continue;
+    }
+
+    const ausgang = abschluss(e);
+    if (ausgang) {
+      let ansage = laufend;
+      if (!ansage && nachspiel?.art === 'siebenmeter' && istSiebenmeterwurf(e)) ansage = nachspiel.ansage;
+      if (!ansage && nachspiel?.art === 'fehlwurf' && e.t - nachspiel.t <= ZWEITE_CHANCE_SEKUNDEN) ansage = nachspiel.ansage;
+      laufend = undefined;
+      nachspiel = undefined;
+      if (!ansage) continue;
+      ansage.ausgang = ausgang;
+      zuAbschluss.set(e.seq, ansage);
+      if (ausgang === 'fehlwurf') nachspiel = { ansage, t: e.t, art: 'fehlwurf' };
+      else if (findeEintrag(e.typ)?.code === 'SH') nachspiel = { ansage, t: e.t, art: 'siebenmeter' };
+    } else if (istAbschnittswechsel(e)) {
+      laufend = undefined;
+      nachspiel = undefined;
+    } else if (istGegneraktion(e)) {
+      if (laufend && e.t - laufend.t > ZU_FRUEH_SEKUNDEN) laufend = undefined;
+      nachspiel = undefined;
+    }
+  }
+  return { ansagen, laufend, zuAbschluss };
+}
+
+/** Alle Ansagen in der Reihenfolge des Logs, jede mit dem, was daraus wurde. */
+export function ansagen(ereignisse: readonly Ereignis[]): Ansage[] {
+  return zuordnen(ereignisse).ansagen;
+}
+
+/** Der angesagte Spielzug, solange weder Abschluss noch Ballwechsel erfasst ist. */
+export function laufenderSpielzug(ereignisse: readonly Ereignis[]): { spielzug: number; t: number } | undefined {
+  const { laufend } = zuordnen(ereignisse);
+  return laufend && { spielzug: laufend.spielzug, t: laufend.t };
+}
+
+export function ansageZuAbschluss(ereignisse: readonly Ereignis[], seq: number): Ansage | undefined {
+  return zuordnen(ereignisse).zuAbschluss.get(seq);
+}
+
+/** Wo eine vergessene Ansage hingehört: vor den Abschluss, beim Siebenmeter vor das Herausholen. */
+function nachtragStelle(ereignisse: readonly Ereignis[], index: number): number {
+  if (!istSiebenmeterwurf(ereignisse[index]!)) return index;
+  for (let i = index - 1; i >= 0; i -= 1) {
+    const e = ereignisse[i]!;
+    if (findeEintrag(e.typ)?.code === 'SH') return i;
+    if (istAbschluss(e) || istGegneraktion(e) || istAbschnittswechsel(e)) break;
+  }
+  return index;
+}
+
+/**
+ * Setzt den Spielzug für einen Eintrag im Verlauf. Bei einer Ansage ändert sich
+ * ihre Nummer, bei einem Abschluss die der zugehörigen Ansage; fehlt sie, wird
+ * sie mit der Spielzeit des Angriffsendes nachgetragen.
+ */
+export function spielzugSetzen(
+  ereignisse: readonly Ereignis[],
+  seq: number,
+  spielzug: number,
+  wall: string,
+): Ereignis[] {
+  const index = ereignisse.findIndex((e) => e.seq === seq);
+  const gewaehlt = ereignisse[index];
+  if (!gewaehlt) return [...ereignisse];
+
+  const ansageSeq = istAnsage(gewaehlt) ? seq : ansageZuAbschluss(ereignisse, seq)?.seq;
+  if (ansageSeq !== undefined) return ereignisse.map((e) => (e.seq === ansageSeq ? { ...e, spielzug } : e));
+  if (!istAbschluss(gewaehlt)) return [...ereignisse];
+
+  const stelle = nachtragStelle(ereignisse, index);
+  const ansage: Ereignis = { seq: 0, t: ereignisse[stelle]!.t, wall, typ: SPIELZUG_CODE, spielzug };
+  return neuNummerieren([...ereignisse.slice(0, stelle), ansage, ...ereignisse.slice(stelle)]);
 }

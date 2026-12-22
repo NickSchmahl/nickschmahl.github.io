@@ -1,5 +1,7 @@
 import type { Ereignis, Hinweis } from '../domain/ereignis';
 import { findeEintrag } from '../domain/katalog';
+import { spielzugName } from '../domain/spielzug';
+import type { Spielzug } from '../domain/spielzug';
 import { alsUhrzeit } from '../eingabe/grammatik';
 import { NOTIZ_CODE } from '../eingabe/notiz';
 
@@ -50,13 +52,13 @@ export type Verlaufsschritt =
   | { art: 'waehlen'; auswahl: Auswahl }
   | { art: 'schliessen' }
   | { art: 'loeschen'; seq: number }
-  | { art: 'spieler'; seq: number; nummer: number }
+  | { art: 'nummer'; seq: number; nummer: number }
   | { art: 'nichts' };
 
-/** Was außer der Taste zählt: ob der Eintrag eine Spielerin hat und ob die Taste gehalten wird. */
+/** Was außer der Taste zählt: ob der Eintrag eine änderbare Nummer hat und ob die Taste gehalten wird. */
 export interface Tastenumstaende {
-  /** Ohne Spielerin gibt es keine Nummer zu ändern; Ziffern gehen dann ins Leere. */
-  mitSpielerin?: boolean;
+  /** Spielerin oder angesagter Spielzug. Ohne beides gehen Ziffern ins Leere. */
+  mitNummer?: boolean;
   /** Die Wiederholung einer gehaltenen Taste darf nicht Eintrag um Eintrag löschen. */
   wiederholt?: boolean;
 }
@@ -70,7 +72,7 @@ export function verlaufTaste(
   auswahl: Auswahl,
   taste: string,
   reihe: readonly number[],
-  { mitSpielerin = true, wiederholt = false }: Tastenumstaende = {},
+  { mitNummer = true, wiederholt = false }: Tastenumstaende = {},
 ): Verlaufsschritt {
   const stelle = reihe.indexOf(auswahl.seq);
   const zu = (i: number): Verlaufsschritt =>
@@ -90,11 +92,11 @@ export function verlaufTaste(
     case 'Enter':
       return auswahl.nummer === ''
         ? { art: 'schliessen' }
-        : { art: 'spieler', seq: auswahl.seq, nummer: Number(auswahl.nummer) };
+        : { art: 'nummer', seq: auswahl.seq, nummer: Number(auswahl.nummer) };
     case 'Escape':
       return { art: 'schliessen' };
     default:
-      if (mitSpielerin && /^[0-9]$/.test(taste) && auswahl.nummer.length < 3) {
+      if (mitNummer && /^[0-9]$/.test(taste) && auswahl.nummer.length < 3) {
         return { art: 'waehlen', auswahl: { ...auswahl, nummer: auswahl.nummer + taste } };
       }
       return { art: 'nichts' };
@@ -136,7 +138,10 @@ export function naechsterHinweis(
 }
 
 /** Ein Eintrag als schlichter Text für Rückmeldungen, z. B. „12:30 Nr. 7 Tor". */
-export function kurzbeschreibung(e: Ereignis): string {
-  const was = e.typ === NOTIZ_CODE ? `Notiz „${e.text ?? ''}"` : (findeEintrag(e.typ)?.bezeichnung ?? e.typ);
+export function kurzbeschreibung(e: Ereignis, spielzuege: readonly Spielzug[] = []): string {
+  const bezeichnung = findeEintrag(e.typ)?.bezeichnung ?? e.typ;
+  const was = e.typ === NOTIZ_CODE ? `Notiz „${e.text ?? ''}"`
+    : e.spielzug !== undefined ? `${bezeichnung} ${spielzugName(spielzuege, e.spielzug)}`
+    : bezeichnung;
   return [alsUhrzeit(e.t), e.spieler !== undefined ? `Nr. ${e.spieler}` : '', was].filter(Boolean).join(' ');
 }

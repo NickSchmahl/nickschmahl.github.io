@@ -63,6 +63,9 @@ export const KATALOG: readonly Katalogeintrag[] = [
   { code: 'GZ', bezeichnung: 'Zeitstrafe für den Gegner', wirkung: 'zaehler', brauchtSpieler: false },
   { code: 'GAZ', bezeichnung: 'Auszeit des Gegners', wirkung: 'uhr', brauchtSpieler: false },
 
+  // Spielzug: die Nummer kommt aus der Liste der Mannschaft
+  { code: 'X', bezeichnung: 'Spielzug', wirkung: 'spielzug', brauchtSpieler: false, argument: 'spielzug' },
+
   // Spielsteuerung
   { code: 'HZ', bezeichnung: 'Abschnittswechsel', wirkung: 'uhr', brauchtSpieler: false },
   { code: 'AZ', bezeichnung: 'Auszeit', wirkung: 'uhr', brauchtSpieler: false },

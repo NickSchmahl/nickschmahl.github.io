@@ -85,6 +85,17 @@ th, td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var
 .frei-platz { display: grid; place-items: center; min-height: 6rem; color: var(--gedaempft); font-weight: 600; border: 1px dashed var(--rand); border-radius: var(--radius); }
 
 .eingabe { grid-area: eingabe; display: grid; gap: .5rem; padding: .8rem 1.4rem 1rem; background: var(--flaeche); border-top: 1px solid var(--rand); }
+/* Alle Spielzüge des Spiels, der laufende in der Akzentfarbe. */
+.spielzugleiste { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding-bottom: .6rem; border-bottom: 1px solid var(--rand); }
+.leistentitel { display: inline-flex; align-items: center; gap: .35rem; margin-right: .3rem; font-family: var(--familie-zahl); font-size: .95rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--gedaempft); }
+.spielzug { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.1rem; padding: .2rem .7rem .2rem .5rem; font-size: .88rem; font-weight: 600; cursor: pointer; }
+.spielzug:hover { border-color: var(--gedaempft); }
+.spielzug b { font-family: var(--familie-zahl); font-size: 1.25rem; line-height: 1; color: var(--feld); }
+.spielzug time { font-weight: 400; font-variant-numeric: tabular-nums; }
+.spielzug.laeuft { color: var(--akzent-schrift); background: var(--akzent); border-color: transparent; }
+.spielzug.laeuft b { color: inherit; }
+.spielzugleiste.fragt .spielzug { border-color: var(--feld); }
+.spielzug.wahl { outline: 3px solid var(--akzent); outline-offset: 1px; }
 .eingabe .zeile { display: flex; align-items: baseline; gap: .7rem; min-width: 0; }
 .eingabe .prompt { color: var(--akzent); font-family: var(--familie-zahl); font-size: 1.9rem; font-weight: 700; line-height: 1; }
 .eingabe .puffer { font-family: var(--familie-zahl); font-size: 1.9rem; font-weight: 700; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -207,7 +218,7 @@ button.pille { cursor: pointer; }
 .bearbeiten-titel { font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gedaempft); }
 .nummernwahl { display: flex; flex-wrap: wrap; gap: .3rem; }
 .nummernwahl .nummer { min-width: 2.4rem; padding: .2rem .35rem; font-family: var(--familie-zahl); font-size: 1rem; font-weight: 700; color: var(--schrift); background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius); cursor: pointer; opacity: .6; }
-.nummernwahl .nummer.auf-dem-feld { opacity: 1; }
+.nummernwahl .nummer.auf-dem-feld, .spielzugwahl .nummer { opacity: 1; }
 .nummernwahl .nummer.aktuell { opacity: 1; color: var(--akzent-schrift); background: var(--akzent); border-color: transparent; }
 .bearbeiten .getippt { margin-left: auto; color: var(--gedaempft); }
 .bearbeiten .getippt b { color: var(--schrift); font-family: var(--familie-zahl); font-size: 1.1rem; }

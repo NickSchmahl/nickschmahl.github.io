@@ -1,6 +1,7 @@
 import type { Katalogeintrag } from '../domain/ereignis';
 import { findeEintrag } from '../domain/katalog';
-import { vorschlaege } from './grammatik';
+import { SPIELZUG_CODE } from '../domain/spielzug';
+import { LEERER_PUFFER, vorschlaege } from './grammatik';
 import type { Puffer } from './grammatik';
 
 /** Ohne getippten Code: die häufigsten Aktionen einer Spielerin … */
@@ -25,6 +26,11 @@ export function klickVorschlaege(p: Puffer): Katalogeintrag[] {
 /** Ein angeklickter Vorschlag ersetzt den getippten Code; die Nummer bleibt. */
 export function vorschlagWaehlen(p: Puffer, code: string): Puffer {
   return { ziffern: p.ziffern, code, argument: '' };
+}
+
+/** Ein Klick auf einen Spielzug bucht ihn neben der Eingabe her: Nur eine angefangene Ansage ist damit erledigt. */
+export function pufferNachSpielzug(p: Puffer): Puffer {
+  return p.code === SPIELZUG_CODE ? LEERER_PUFFER : p;
 }
 
 /** Ein Klick auf eine Kachel setzt deren Nummer und verwirft den Rest der Eingabe. */

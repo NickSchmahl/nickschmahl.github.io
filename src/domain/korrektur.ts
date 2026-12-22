@@ -2,7 +2,7 @@ import type { Ereignis } from './ereignis';
 import { findeEintrag } from './katalog';
 
 /** Vergibt die Reihenfolgenummern lückenlos neu; die Zeitstempel bleiben unangetastet. */
-function neuNummerieren(ereignisse: readonly Ereignis[]): Ereignis[] {
+export function neuNummerieren(ereignisse: readonly Ereignis[]): Ereignis[] {
   return ereignisse.map((e, i) => ({ ...e, seq: i + 1 }));
 }
 

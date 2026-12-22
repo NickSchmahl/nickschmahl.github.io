@@ -1,5 +1,7 @@
 import type { Katalogeintrag } from '../domain/ereignis';
 import { findeEintrag, eintraegeMitPraefix } from '../domain/katalog';
+import { SPIELZUG_MAX, spielzugName } from '../domain/spielzug';
+import type { Spielzug } from '../domain/spielzug';
 import { wechselrichtung } from '../domain/wechsel';
 
 export interface Puffer {
@@ -7,7 +9,7 @@ export interface Puffer {
   ziffern: string;
   /** Ein bis drei Buchstaben. */
   code: string;
-  /** Ziffern nach dem Code: Position, einwechselnde Nummer oder Uhrzeit. */
+  /** Ziffern nach dem Code: Position, einwechselnde Nummer, Uhrzeit oder Spielzug. */
   argument: string;
 }
 
@@ -75,6 +77,7 @@ export type Analyse =
       pos?: number;
       ein?: number;
       zeit?: number;
+      spielzug?: number;
     };
 
 export function analysiere(p: Puffer): Analyse {
@@ -108,6 +111,13 @@ export function analysiere(p: Puffer): Analyse {
     case 'spieler': {
       if (p.argument === '') return unfertig();
       ergebnis.ein = Number(p.argument);
+      break;
+    }
+    case 'spielzug': {
+      if (p.argument === '') return unfertig();
+      const nummer = Number(p.argument);
+      if (nummer < 1 || nummer > SPIELZUG_MAX) return { art: 'unbekannt', code: eintrag.code };
+      ergebnis.spielzug = nummer;
       break;
     }
     case 'zeit': {
@@ -148,7 +158,11 @@ export function vorschlaege(p: Puffer): Katalogeintrag[] {
  * gezeigt: aus einer 7 kann noch eine 77 werden, und eine Zeile, die
  * zwischenzeitlich den falschen Spieler behauptet, wäre schlimmer als gar keine.
  */
-export function klartext(p: Puffer, aufDemFeld: readonly number[] = []): string {
+export function klartext(
+  p: Puffer,
+  aufDemFeld: readonly number[] = [],
+  spielzuege: readonly Spielzug[] = [],
+): string {
   const a = analysiere(p);
   switch (a.art) {
     case 'leer':
@@ -177,6 +191,7 @@ export function klartext(p: Puffer, aufDemFeld: readonly number[] = []): string 
       stuecke.push(a.eintrag.bezeichnung);
       if (a.pos !== undefined) stuecke.push(POSITIONEN[a.pos] ?? String(a.pos));
       if (a.zeit !== undefined) stuecke.push(alsUhrzeit(a.zeit));
+      if (a.spielzug !== undefined) stuecke.push(spielzugName(spielzuege, a.spielzug));
       return stuecke.join(' · ');
     }
   }

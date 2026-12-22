@@ -5,10 +5,14 @@ import { statistik, teamstatistik } from '../domain/statistik';
 import { passendeSpieler } from '../domain/kader';
 import { ereignisEntfernen, spielerAendern } from '../domain/korrektur';
 import {
+  SPIELZUG_CODE, SPIELZUG_MAX, ansageZuAbschluss, istAnsage, laufenderSpielzug, spielzugSetzen,
+} from '../domain/spielzug';
+import type { Spielzug } from '../domain/spielzug';
+import {
   LEERER_PUFFER, analysiere, klartext, positionGefragt, tasteVerarbeiten, zeichenLoeschen,
 } from '../eingabe/grammatik';
 import type { Puffer } from '../eingabe/grammatik';
-import { klickVorschlaege, nummerWaehlen, vorschlagWaehlen } from '../eingabe/klick';
+import { klickVorschlaege, nummerWaehlen, pufferNachSpielzug, vorschlagWaehlen } from '../eingabe/klick';
 import { baueEreignis } from '../eingabe/ereignisbau';
 import { baueNotiz, notizTaste, notizZeile } from '../eingabe/notiz';
 import type { Notizentwurf } from '../eingabe/notiz';
@@ -43,6 +47,8 @@ export async function starteErfassung(
   // Der Kader vom Spielstart gilt, auch nach dem Neuladen; der übergebene nur für alte Spielstände.
   const kader: readonly Spieler[] = spiel.kader ?? ersatzKader;
 
+  const spielzuege: readonly Spielzug[] = spiel.spielzuege ?? [];
+
   let ereignisse: Ereignis[] = [...spiel.ereignisse];
   let puffer: Puffer = LEERER_PUFFER;
   /** Offenes Notizfeld; solange es steht, ist jede Taste Text. */
@@ -68,6 +74,7 @@ export async function starteErfassung(
   const ansicht = (): Ansicht => {
     const t = spielzeit(uhr, jetzt());
     const zustand = reduziere(ereignisse);
+    const eingabe = analysiere(puffer);
     return {
       kader,
       ereignisse,
@@ -81,11 +88,15 @@ export async function starteErfassung(
       kachelwert,
       puffer,
       // Ob `7W12` die 7 oder die 12 hereinholt, hängt an der Feldbesetzung.
-      klartextZeile: notiz ? notizZeile(notiz) : klartext(puffer, zustand.aufDemFeld),
+      klartextZeile: notiz ? notizZeile(notiz) : klartext(puffer, zustand.aufDemFeld, spielzuege),
       hervorgehoben: hervorhebung(),
       // In der Notiz und beim Bearbeiten gehören die Tasten nicht der Eingabe.
       vorschlaege: notiz || auswahl ? [] : klickVorschlaege(puffer),
       positionGefragt: !notiz && positionGefragt(puffer),
+      spielzuege,
+      laufenderSpielzug: laufenderSpielzug(ereignisse),
+      spielzugGefragt: !notiz && puffer.code === SPIELZUG_CODE,
+      spielzugGewaehlt: eingabe.art === 'bereit' ? eingabe.spielzug : undefined,
       auswahl,
       meldung,
       aufstellungOffen: offeneAufstellung(ereignisse, t) !== undefined,
@@ -184,7 +195,7 @@ export async function starteErfassung(
     // vergibt die Nummern neu, ein schnelles zweites Entf träfe sonst einen anderen Eintrag.
     const naechste = auswahlNachLoeschen(reiheVorher, seq, reihe());
     auswahl = naechste === undefined ? undefined : { seq: naechste, nummer: '' };
-    meldung = `Gelöscht: ${kurzbeschreibung(e)} · Strg+Z stellt wieder her`;
+    meldung = `Gelöscht: ${kurzbeschreibung(e, spielzuege)} · Strg+Z stellt wieder her`;
     zeichne(true);
     await sichern();
   };
@@ -196,6 +207,34 @@ export async function starteErfassung(
     auswahl = { seq, nummer: '' };
     zeichne(true);
     if (aendern) await sichern();
+  };
+
+  /** Ändert den Spielzug einer Ansage oder trägt ihn bei einem Abschluss nach. */
+  const spielzugWaehlen = async (seq: number, nummer: number): Promise<void> => {
+    const e = ereignisse.find((x) => x.seq === seq);
+    if (!e) return;
+    const bisher = istAnsage(e) ? e.spielzug : ansageZuAbschluss(ereignisse, seq)?.spielzug;
+    const aendern = nummer >= 1 && nummer <= SPIELZUG_MAX && nummer !== bisher;
+    const neu = aendern ? spielzugSetzen(ereignisse, seq, nummer, new Date().toISOString()) : ereignisse;
+    // Nachgetragen wird vor der gewählten Zeile; sie rückt dann um eins weiter.
+    auswahl = { seq: seq + neu.length - ereignisse.length, nummer: '' };
+    if (aendern) logKorrigieren(neu);
+    zeichne(true);
+    if (aendern) await sichern();
+  };
+
+  /** Ein Klick auf die Leiste bucht sofort; ein Doppelklick ergibt keine zweite Ansage. */
+  const spielzugAnsagen = async (nummer: number): Promise<void> => {
+    puffer = pufferNachSpielzug(puffer);
+    auswahl = undefined;
+    if (laufenderSpielzug(ereignisse)?.spielzug === nummer) {
+      meldung = 'Dieser Spielzug läuft schon';
+      zeichne();
+      return;
+    }
+    await eintragen({
+      seq: naechsteSeq(), t: spielzeit(uhr, jetzt()), wall: new Date().toISOString(), typ: SPIELZUG_CODE, spielzug: nummer,
+    });
   };
 
   /** Springt zum nächsten Eintrag mit Hinweis, unterhalb der aktuellen Auswahl. */
@@ -304,8 +343,10 @@ export async function starteErfassung(
 
   /** Tasten, während eine Zeile im Verlauf gewählt ist. */
   const beiVerlaufstaste = (ereignis: KeyboardEvent, aktuell: Auswahl): void => {
+    const gewaehlt = ereignisse.find((e) => e.seq === aktuell.seq);
+    const ansage = gewaehlt !== undefined && istAnsage(gewaehlt);
     const schritt = verlaufTaste(aktuell, ereignis.key, reihe(), {
-      mitSpielerin: ereignisse.find((e) => e.seq === aktuell.seq)?.spieler !== undefined,
+      mitNummer: ansage || gewaehlt?.spieler !== undefined,
       wiederholt: ereignis.repeat,
     });
     if (schritt.art === 'nichts') return;
@@ -322,8 +363,8 @@ export async function starteErfassung(
       case 'loeschen':
         void loeschen(schritt.seq);
         return;
-      case 'spieler':
-        void spielerSetzen(schritt.seq, schritt.nummer);
+      case 'nummer':
+        void (ansage ? spielzugWaehlen : spielerSetzen)(schritt.seq, schritt.nummer);
         return;
     }
   };
@@ -434,6 +475,12 @@ export async function starteErfassung(
       }
       case 'spieler-setzen':
         if (auswahl) void spielerSetzen(auswahl.seq, Number(ziel.dataset.nr));
+        return;
+      case 'spielzug':
+        if (!notiz) void spielzugAnsagen(Number(ziel.dataset.nr));
+        return;
+      case 'spielzug-setzen':
+        if (auswahl) void spielzugWaehlen(auswahl.seq, Number(ziel.dataset.nr));
         return;
       case 'loeschen':
         // Der zweite Klick eines Doppelklicks träfe den Löschen-Knopf des nachgerückten Eintrags.
