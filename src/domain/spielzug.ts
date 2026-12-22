@@ -214,3 +214,52 @@ export function spielzugSetzen(
   const ansage: Ereignis = { seq: 0, t: ereignisse[stelle]!.t, wall, typ: SPIELZUG_CODE, spielzug };
   return neuNummerieren([...ereignisse.slice(0, stelle), ansage, ...ereignisse.slice(stelle)]);
 }
+
+/** Was in der Auswertung eine eigene Farbe und Spalte hat, in fester Reihenfolge. */
+export type Ergebnis = Exclude<Ausgang, 'abgeloest'>;
+
+export const ERGEBNISSE: readonly { art: Ergebnis; text: string }[] = [
+  { art: 'tor', text: 'Tor' },
+  { art: 'siebenmeter', text: 'Siebenmeter geholt' },
+  { art: 'fehlwurf', text: 'Fehlwurf' },
+  { art: 'ballverlust', text: 'Ballverlust' },
+  { art: 'technischerFehler', text: 'Techn. Fehler' },
+  { art: 'offen', text: 'ohne erfasstes Ende' },
+];
+
+export interface Bilanzzeile {
+  spielzug: number;
+  /** Ansagen ohne die abgelösten. */
+  anzahl: number;
+  /** Tore und herausgeholte Siebenmeter. */
+  erfolge: number;
+  ausgaenge: Record<Ergebnis, number>;
+}
+
+export interface Spielzugbilanz {
+  zeilen: Bilanzzeile[];
+  abgeloest: { spielzug: number; anzahl: number }[];
+}
+
+export function spielzugbilanz(ereignisse: readonly Ereignis[]): Spielzugbilanz {
+  const zeilen = new Map<number, Bilanzzeile>();
+  const abgeloest = new Map<number, number>();
+  for (const { spielzug, ausgang } of ansagen(ereignisse)) {
+    if (ausgang === 'abgeloest') {
+      abgeloest.set(spielzug, (abgeloest.get(spielzug) ?? 0) + 1);
+      continue;
+    }
+    const z = zeilen.get(spielzug) ?? {
+      spielzug, anzahl: 0, erfolge: 0,
+      ausgaenge: { tor: 0, siebenmeter: 0, fehlwurf: 0, ballverlust: 0, technischerFehler: 0, offen: 0 },
+    };
+    z.anzahl += 1;
+    z.ausgaenge[ausgang] += 1;
+    if (ausgang === 'tor' || ausgang === 'siebenmeter') z.erfolge += 1;
+    zeilen.set(spielzug, z);
+  }
+  return {
+    zeilen: [...zeilen.values()].sort((a, b) => b.anzahl - a.anzahl || a.spielzug - b.spielzug),
+    abgeloest: [...abgeloest].map(([spielzug, anzahl]) => ({ spielzug, anzahl })).sort((a, b) => a.spielzug - b.spielzug),
+  };
+}

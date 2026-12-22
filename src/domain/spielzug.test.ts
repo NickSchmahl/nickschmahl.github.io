@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { Ereignis } from './ereignis';
 import { ZUSTAND_ANFANG, schritt } from './reduzierer';
 import {
-  ansageZuAbschluss, ansagen, istAbschluss, laufenderSpielzug, naechsteFreie, pruefeSpielzuege, spielzugName, spielzugSetzen,
+  ansageZuAbschluss, ansagen, istAbschluss, laufenderSpielzug, naechsteFreie, pruefeSpielzuege, spielzugName, spielzugSetzen, spielzugbilanz,
 } from './spielzug';
 
 describe('Spielzugliste prüfen', () => {
@@ -190,5 +190,26 @@ describe('Spielzug ändern und nachtragen', () => {
 describe('Ansage im Zustand', () => {
   it('ändert nichts am Spiel und mahnt keine stehende Uhr an', () => {
     expect(schritt(ZUSTAND_ANFANG, log(['X', 0, 2])[0]!)).toEqual(ZUSTAND_ANFANG);
+  });
+});
+
+describe('Bilanz je Spielzug', () => {
+  it('zählt die Ausgänge, der häufigste zuerst, bei Gleichstand die kleinere Nummer', () => {
+    const b = spielzugbilanz(log(
+      ['X', 10, 5], ['T', 20], ['X', 60, 2], ['F', 70], ['GT', 100],
+      ['X', 110, 2], ['SH', 120], ['ST', 130], ['X', 170, 1], ['BV', 180], ['X', 220, 2],
+    ));
+    expect(b.zeilen).toEqual([
+      { spielzug: 2, anzahl: 3, erfolge: 1, ausgaenge: { tor: 0, siebenmeter: 1, fehlwurf: 1, ballverlust: 0, technischerFehler: 0, offen: 1 } },
+      { spielzug: 1, anzahl: 1, erfolge: 0, ausgaenge: { tor: 0, siebenmeter: 0, fehlwurf: 0, ballverlust: 1, technischerFehler: 0, offen: 0 } },
+      { spielzug: 5, anzahl: 1, erfolge: 1, ausgaenge: { tor: 1, siebenmeter: 0, fehlwurf: 0, ballverlust: 0, technischerFehler: 0, offen: 0 } },
+    ]);
+    expect(b.abgeloest).toEqual([]);
+  });
+
+  it('führt abgelöste Ansagen getrennt, nicht in den Zeilen', () => {
+    const b = spielzugbilanz(log(['X', 10, 5], ['X', 12, 2], ['X', 14, 5], ['T', 20]));
+    expect(b.zeilen.map((z) => [z.spielzug, z.anzahl])).toEqual([[5, 1]]);
+    expect(b.abgeloest).toEqual([{ spielzug: 2, anzahl: 1 }, { spielzug: 5, anzahl: 1 }]);
   });
 });

@@ -245,3 +245,21 @@ describe('Export: Markdown und Dateiname', () => {
     expect(dateiname(spiel, 'jsonl')).toBe('spiel-2026-09-06-hsg-gross-klein-e-v.jsonl');
   });
 });
+
+describe('Export: Spielzüge im Markdown', () => {
+  const e = (seq: number, typ: string, t: number, rest = {}): Ereignis => ({ seq, t, wall: '', typ, ...rest });
+  const spielzuege = [{ nummer: 2, name: 'Leer|kreuzung' }];
+
+  it('ersetzt die Balken durch eine Tabelle und nennt den Namen im Verlauf', () => {
+    const ereignisse = [e(1, 'X', 10, { spielzug: 2 }), e(2, 'T', 20, { spieler: 7 }), e(3, 'X', 50, { spielzug: 2 }), e(4, 'BV', 60, { spieler: 7 })];
+    const md = alsMarkdown({ ...SPIEL, ereignisse, spielzuege }, [ZEILE], ZUSTAND_ANFANG);
+    expect(md).toContain('## Spielzüge');
+    expect(md).toContain('| Spielzug | Ansagen | erfolgreich | Tor | Siebenmeter geholt | Fehlwurf | Ballverlust | Techn. Fehler | ohne erfasstes Ende |');
+    expect(md).toContain('| 2 Leer\\|kreuzung | 2 | 1 | 1 | 0 | 0 | 1 | 0 | 0 |');
+    expect(md).toContain('- 00:10 — Spielzug 2 Leer|kreuzung');
+  });
+
+  it('lässt den Abschnitt ohne Ansagen weg', () => {
+    expect(alsMarkdown({ ...SPIEL, ereignisse: EREIGNISSE, spielzuege }, [ZEILE], ZUSTAND_ANFANG)).not.toContain('## Spielzüge');
+  });
+});

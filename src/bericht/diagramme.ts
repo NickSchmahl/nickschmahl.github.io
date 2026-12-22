@@ -1,5 +1,8 @@
 import type { Phase, Spielerverlauf, Verlauf, Wurfbild } from '../domain/auswertung';
+import { ERGEBNISSE, spielzugName } from '../domain/spielzug';
+import type { Bilanzzeile, Spielzug } from '../domain/spielzug';
 import { POSITIONEN, POSITIONEN_KURZ } from '../eingabe/grammatik';
+import { htmlEscapen } from './html';
 
 /**
  * Alle Diagramme sind reiner SVG-Text mit `viewBox`, skalieren über die Breite
@@ -181,5 +184,56 @@ export function wurfbildFeld(w: Wurfbild): string {
     `<path class="wb-torraum" d="${bogen(6 * m)}"/>` +
     `<path class="wb-freiwurf" d="${bogen(9 * m)}"/>` +
     kreise.join('') +
+    `</svg>`;
+}
+
+/** So viele Zeichen passen vor den Balken; der ganze Name steht im Titel. */
+const SPIELZUGNAME_MAX = 20;
+
+/** Je Spielzug ein gestapelter Balken; seine Länge ist die Zahl der Ansagen, die Segmente tragen Anzahlen. */
+export function spielzugbalken(zeilen: readonly Bilanzzeile[], spielzuege: readonly Spielzug[]): string {
+  const links = 190;
+  const rechts = 80;
+  const oben = 34;
+  const zeile = 34;
+  const balkenH = 22;
+  const luecke = 2;
+  const hoehe = oben + zeilen.length * zeile;
+  const einheit = (BREITE - links - rechts) / Math.max(1, ...zeilen.map((z) => z.anzahl));
+
+  const vorhanden = ERGEBNISSE.filter((e) => zeilen.some((z) => z.ausgaenge[e.art] > 0));
+  let lx = 0;
+  const legende = vorhanden.map((e) => {
+    const teil = `<rect class="sz-${e.art}" x="${lx}" y="3" width="12" height="12" rx="3"/>` +
+      `<text class="sz-legende" x="${lx + 17}" y="14">${e.text}</text>`;
+    lx += 17 + e.text.length * 7 + 16;
+    return teil;
+  });
+
+  const balken = zeilen.map((z, i) => {
+    const y = oben + i * zeile;
+    const textY = y + balkenH / 2 + 5;
+    const name = spielzugName(spielzuege, z.spielzug);
+    const ohneNummer = name.slice(String(z.spielzug).length + 1);
+    const kurz = ohneNummer.length > SPIELZUGNAME_MAX ? `${ohneNummer.slice(0, SPIELZUGNAME_MAX)}…` : ohneNummer;
+    let x = links;
+    const segmente = ERGEBNISSE.flatMap(({ art, text }) => {
+      const n = z.ausgaenge[art];
+      if (n === 0) return [];
+      const breite = n * einheit - luecke;
+      const teil = `<rect class="sz-${art}" x="${runde(x)}" y="${y}" width="${runde(breite)}" height="${balkenH}" rx="3"><title>${htmlEscapen(name)}: ${n}× ${text}</title></rect>` +
+        (breite < 10 ? '' : `<text class="sz-wert sz-wert-${art}" x="${runde(x + breite / 2)}" y="${textY}" text-anchor="middle">${n}</text>`);
+      x += n * einheit;
+      return [teil];
+    });
+    return `<text class="sz-nummer" x="0" y="${textY + 1}">${z.spielzug}</text>` +
+      `<text class="sz-name" x="26" y="${textY}"><title>${htmlEscapen(name)}</title>${htmlEscapen(kurz)}</text>` +
+      segmente.join('') +
+      `<text class="sz-summe" x="${BREITE}" y="${textY}" text-anchor="end">${z.erfolge} von ${z.anzahl}</text>`;
+  });
+
+  return `<svg viewBox="0 0 ${BREITE} ${hoehe}" width="100%" role="img" class="diagramm spielzugbalken">` +
+    `<title>Was aus den angesagten Spielzügen wurde</title>` +
+    legende.join('') + balken.join('') +
     `</svg>`;
 }

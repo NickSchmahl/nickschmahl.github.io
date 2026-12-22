@@ -295,3 +295,22 @@ describe('Berichtsdatei', () => {
     expect(datei).not.toContain('--b-');
   });
 });
+
+describe('Bericht: Spielzüge', () => {
+  const spielzuege = [{ nummer: 2, name: 'Leerkreuzung' }];
+  const mit = (...x: Ereignis[]): string => berichtHtml({ ...SPIEL, spielzuege, ereignisse: [...BEISPIEL_EREIGNISSE, ...x] }, BEISPIEL_KADER);
+
+  it('zeigt den Abschnitt nur mit Ansagen, auch wenn Spielzüge angelegt sind', () => {
+    expect(mit()).not.toContain('<h2>Spielzüge</h2>');
+    expect(mit(e('X', 1000, { spielzug: 2 }), e('T', 1010, { spieler: 7 }))).toContain('<h2>Spielzüge</h2>');
+  });
+
+  it('nennt abgelöste Ansagen als Satz', () => {
+    const h = mit(e('X', 1000, { spielzug: 2 }), e('X', 1005, { spielzug: 3 }), e('T', 1010, { spieler: 7 }));
+    expect(h).toContain('Durch eine weitere Ansage abgelöst: 2 Leerkreuzung 1×.');
+  });
+
+  it('kommt mit einer einzigen, abgelösten und offenen Ansage zurecht', () => {
+    expect(mit(e('X', 1000, { spielzug: 2 }))).toContain('0 von 1');
+  });
+});

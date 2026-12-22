@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { einsatzleiste, phasenbalken, verlaufskurve, wurfbildFeld } from './diagramme';
+import { einsatzleiste, phasenbalken, spielzugbalken, verlaufskurve, wurfbildFeld } from './diagramme';
 
 describe('Verlaufskurve', () => {
   const v = {
@@ -87,5 +87,37 @@ describe('Wurfbild', () => {
   it('zeichnet den Kreis mit den meisten Würfen am größten', () => {
     const radien = [...svg.matchAll(/class="wb-wurf" cx="[\d.]+" cy="[\d.]+" r="([\d.]+)"/g)].map((m) => Number(m[1]));
     expect(Math.max(...radien)).toBe(radien[1]);
+  });
+});
+
+describe('Spielzugbalken', () => {
+  const KEINE = { tor: 0, siebenmeter: 0, fehlwurf: 0, ballverlust: 0, technischerFehler: 0, offen: 0 };
+  const LISTE = [{ nummer: 2, name: 'Kreuz <Mitte>' }, { nummer: 5, name: 'Ein sehr langer Name für einen Spielzug' }];
+  const svg = spielzugbalken([
+    { spielzug: 2, anzahl: 4, erfolge: 3, ausgaenge: { ...KEINE, tor: 3, fehlwurf: 1 } },
+    { spielzug: 5, anzahl: 2, erfolge: 0, ausgaenge: { ...KEINE, offen: 2 } },
+  ], LISTE);
+
+  it('zeichnet ein Segment je vorkommendem Ausgang, seine Länge folgt der Anzahl', () => {
+    const breite = (klasse: string): number => Number(svg.match(new RegExp(`<rect class="${klasse}"[^>]*width="([\\d.]+)"[^>]*><title>`))![1]);
+    expect(svg.match(/<title>[^<]*: \d+× /g)).toHaveLength(3);
+    expect(breite('sz-tor')).toBeCloseTo(3 * breite('sz-fehlwurf') + 4, 0);
+  });
+
+  it('nennt rechts die Erfolge von allen Ansagen', () => {
+    expect(svg).toContain('>3 von 4<');
+    expect(svg).toContain('>0 von 2<');
+  });
+
+  it('erklärt nur die Farben, die vorkommen', () => {
+    expect(svg).toContain('>Tor</text>');
+    expect(svg).toContain('>ohne erfasstes Ende</text>');
+    expect(svg).not.toContain('Ballverlust');
+  });
+
+  it('entschärft Namen und kürzt lange, nennt sie aber beim Zeigen ganz', () => {
+    expect(svg).toContain('Kreuz &lt;Mitte&gt;');
+    expect(svg).toContain('Ein sehr langer Name…');
+    expect(svg).toContain('<title>5 Ein sehr langer Name für einen Spielzug</title>');
   });
 });
