@@ -1,7 +1,7 @@
 # Auswertung, zweite Version
 
 Stand: 2026-12-22 · Entwurf: `docs/design/auswertung-v2-entwurf.html`, Richtung B ·
-löst die Darstellung aus `2026-09-13-auswertung-design.md` ab
+steht neben Version 1 aus `2026-09-13-auswertung-design.md`, die erhalten bleibt
 
 ## Warum
 
@@ -19,19 +19,22 @@ Die Inhalte sind gut. Sie sollen klarer werden, nicht mehr.
 - Ein Spiel mit bis zu 16 eingesetzten Personen passt auf drei A4-Seiten.
 - Im PDF sieht man, was jede Person wann gemacht hat.
 - Handy, Bildschirm, dunkle Ansicht und PDF zeigen denselben Bericht.
+- Der bisherige Bericht bleibt als Version 1 jederzeit abrufbar, auch für neue Spiele.
 
 ## Nicht-Ziele
 
 - Vergleich mit früheren Spielen. Er ist geplant, aber später und mit Backend.
 - Angriffe erkennen und auswerten (#12, #13). Der Platz dafür ist vorgesehen.
 - CSV- und Markdown-Export ändern.
+- Version 1 weiterentwickeln. Neue Abschnitte wie #13 kommen nur in Version 2.
 - Fehler in der Erfassung finden. Dabei hilft die App, nicht der Bericht.
 
 ## Anti-Ziele
 
 - Keine Grafik, die nur gut aussieht und die man erst entschlüsseln muss.
 - Keine erzeugten Bewertungen („schwache Abwehr“). Der Bericht zeigt, der Trainer urteilt.
-- Alte Spieldateien ergeben weiter einen vollständigen Bericht.
+- Alte Spieldateien ergeben weiter einen vollständigen Bericht, in beiden Versionen.
+- Version 1 darf sich durch Version 2 nicht verändern.
 
 ## Varianten
 
@@ -43,6 +46,21 @@ Die Inhalte sind gut. Sie sollen klarer werden, nicht mehr.
 
 **Entschieden: B.** B wurde lokal auch mit drei echten Spielen geprüft, darunter zwei
 deutliche Niederlagen und eins mit sehr vielen Wechseln. Alle ergaben drei Seiten.
+
+## Zwei Versionen nebeneinander
+
+Entscheidung des Nutzers: Der neue Bericht kommt als Version 2 dazu, der alte bleibt.
+
+- Auf der Seite „Auswertung“ schaltet man zwischen „Version 2“ und „Version 1“ um. Die
+  Wahl gilt für Anzeige, „Als HTML speichern“ und „Drucken“ und bleibt für das nächste
+  Mal gemerkt, wie der Farbmodus.
+- Version 2 ist vorgewählt, sobald sie vollständig ist. Bis dahin ist Version 1
+  vorgewählt, und der andere Knopf heißt „Version 2 (im Aufbau)“.
+- Beide rechnen aus demselben Ereignis-Log. Ein Wechsel ändert nie Daten, und jedes alte
+  Spiel lässt sich in beiden Versionen öffnen.
+- Dateien und PDFs aus Version 2 heißen wie bisher. Bei Version 1 hängt ein `-v1` am
+  Namen, damit sich beide nicht überschreiben.
+- Version 1 behält alles, was sie heute zeigt, auch „Punkte zum Prüfen“ im Kopf.
 
 ## Regeln für den ganzen Bericht
 
@@ -171,9 +189,9 @@ zwei Minuten. Die oberste ist der Maßstab. Wer in einer anderen neu dazukommt, 
 orange. Rechts Spielzeit, Tore und Tordifferenz als kleiner Balken. Bei nur einer
 Besetzung entfällt der Abschnitt.
 
-## Was wohin wandert
+## Wo die Inhalte aus Version 1 stehen
 
-| Bisher | Neu |
+| Version 1 | Version 2 |
 |---|---|
 | Verlauf, Phasen, Schlaglichter, Notizen | Wie das Spiel lief |
 | Kennzahlen, Gegner | die beiden Ballbalken; Fehlerarten auf Seite 2 |
@@ -183,12 +201,12 @@ Besetzung entfällt der Abschnitt.
 | Bilanz auf dem Feld, Karten | Wer wann was gemacht hat |
 | „Punkte zum Prüfen“ | nur noch in der App, siehe unten |
 
-**Entfällt:** +/− je 60 Minuten, Führungswechsel und Ausgleiche, längste Phase ohne
+**Nur noch in Version 1:** +/− je 60 Minuten, Führungswechsel und Ausgleiche, längste Phase ohne
 eigenes Tor, die reine Feldwurfquote. Die torlose Phase sieht man an der Kurve.
 
 ## App und Druck
 
-**Vor dem Weitergeben prüfen.** In der App steht über dem Bericht ein Kasten mit den
+**Vor dem Weitergeben prüfen.** In der App steht über Version 2 ein Kasten mit den
 Hinweisen aus der Erfassung und allen Notizen, jeweils mit Spielzeit. So fällt eine
 Notiz auf, die noch erledigt werden muss. Der Kasten gehört nicht zum Bericht: Er fehlt
 im Druck und in der HTML-Datei. Ohne Hinweise und Notizen erscheint er nicht.
@@ -205,55 +223,61 @@ im Druck und in der HTML-Datei. Ohne Hinweise und Notizen erscheint er nicht.
   Kopfzeile, sonst ändert sich nichts.
 - Anführungszeichen und Backslash im Gegnernamen müssen in der Fußzeile richtig ankommen.
 - Karten haben im Druck keinen Hintergrund und keinen Rahmen.
-- Solange die Auswertung offen ist, heißt der Seitentitel wie die Datei, etwa
+- Solange Version 2 offen ist, heißt der Seitentitel wie die Datei, etwa
   `spiel-2026-10-18-tsv-musterdorf`. Chrome schlägt ihn als PDF-Namen vor.
 
 **Handy.** Unter 640 Pixeln alles in einer Spalte, Beschriftung über dem Balken statt
 daneben, Werte neben dem Namen und die Spur in voller Breite darunter.
 
-**Ende der Zeitachse.** Heute verlängert schon ein Schlusspfiff wenige Sekunden nach 60:00 die Achse auf
-65 Minuten und erzeugt ein leeres Feld „60–65“. Künftig zählen bis zu 60 Sekunden
-Überhang zum letzten Block; Marken dahinter sitzen am Rand.
+**Ende der Zeitachse.** Heute verlängert schon ein Schlusspfiff wenige Sekunden nach
+60:00 die Achse auf 65 Minuten und erzeugt ein leeres Feld „60–65“. In Version 2 zählen
+bis zu 60 Sekunden Überhang zum letzten Block; Marken dahinter sitzen am Rand.
 
 ## Umsetzung
 
 - `src/domain/auswertung.ts`: neue reine Funktionen für Ballausgänge je Abschnitt,
   Fehlerarten je Abschnitt und Aktionen einer Person (Zeit, Art, gelungen oder nicht,
-  Bezeichnung). `endeT` mit dem Überhang. Vorhandene Rechnungen bleiben die Quelle für
-  alles andere.
-- `src/bericht/diagramme.ts`: ein gemeinsamer gestapelter Balken, dazu Kurve, Spur,
-  Wurfbild, Punkte, Besetzungstabelle. Wird die Datei zu groß, je Diagramm eine Datei.
-- `src/bericht/auswertung.ts`: drei Seiten aus Abschnitten. App und HTML-Datei nutzen
-  weiter dieselbe Funktion.
+  Bezeichnung). Der Überhang am Ende kommt als zusätzliche Möglichkeit dazu; ohne sie
+  rechnen `endeT`, `verlauf` und `phasen` wie heute. Vorhandene Rechnungen bleiben für
+  beide Versionen die Quelle.
+- `src/bericht/v2/`: Bericht, Diagramme und CSS der Version 2, mit denselben zwei
+  Funktionen wie heute (Fragment für die App, vollständige HTML-Datei).
+- `src/bericht/auswertung.ts`, `diagramme.ts` und `stil.ts` bleiben Version 1 und werden
+  nicht angefasst. Lieber stehen zwei Zeichenfunktionen nebeneinander, als dass eine
+  Änderung an Version 2 die alte Fassung verschiebt.
+- Version 2 hat eine eigene Wurzelklasse. In der App hängt immer nur das CSS der
+  gewählten Version, denn beide bringen eigene `@page`-Regeln mit.
 - `src/design/tokens.css`: neue Farben (Gegner, Halbzeiten, Einsatz, Karte) in allen vier
-  Blöcken. Die Werte stehen im Entwurf. Grün und Ocker liegen nie nebeneinander, ohne
-  dass Zahlen im Balken stehen.
-- `src/ui/auswertung.ts`: Prüfkasten und Seitentitel.
+  Blöcken. Die Werte stehen im Entwurf. Vorhandene Farben bleiben, wie sie sind.
+- `src/ui/auswertung.ts`: Umschalter, Prüfkasten und Seitentitel.
 
 Der Code des Entwurfs ist Wegwerfcode und wird nicht übernommen, seine Maße und
 Farben gelten als Vorlage.
 
 ## Schritte
 
-Jeder Schritt ist einzeln lieferbar, und nach jedem ist der Bericht vollständig.
+Jeder Schritt ist einzeln lieferbar. Version 1 ist die ganze Zeit vollständig nutzbar.
 Voraussetzung ist, dass PR 17 (Spielzüge) in `main` ist.
 
-1. **Balken und Farben.** Neue Tokens, gemeinsamer Balken in Prozent-Koordinaten,
-   Spielzüge damit gezeichnet. Fertig, wenn sie bei 390 Pixeln gut lesbar sind.
-2. **Seite 3.** Spuren und Besetzungen ersetzen Bilanz, Karten und Aufstellungen. Der
-   größte Gewinn, deshalb früh.
-3. **Seite 2.** Wurfbild mit Ringen, Fehlerarten, besondere Situationen. Ersetzt
-   Siebenmeter und Über-/Unterzahl.
+1. **Umschalter, Balken und Farben.** Version 2 als Gerüst mit dem Umschalter, neue
+   Tokens, gemeinsamer Balken in Prozent-Koordinaten, die Spielzüge als erster Abschnitt.
+   Fertig, wenn sie bei 390 Pixeln gut lesbar sind und Version 1 unverändert ist.
+2. **Seite 3.** Spuren und Besetzungen. Der größte Gewinn, deshalb früh.
+3. **Seite 2.** Wurfbild mit Ringen, Fehlerarten, besondere Situationen.
 4. **Seite 1.** Kopf, Kurve mit Spur und Zehn-Minuten-Feldern, Ballbalken, Ende der
-   Zeitachse. Ersetzt Verlauf, Schlaglichter, Notizen, Phasen, Kennzahlen und Gegner.
-   Kommt nach Seite 2, damit keine Fehlerart zwischendurch verschwindet.
-5. **Druck und App.** Seitenumbrüche, Fußzeile, PDF-Name, Prüfkasten statt „Punkte zum
-   Prüfen“ im Kopf.
+   Zeitachse.
+5. **Druck und App.** Seitenumbrüche, Fußzeile, PDF-Name, Prüfkasten. Danach ist Version
+   2 vorgewählt.
 
 ## Tests
 
 - Rechnung: jede Zeile der beiden Codetabellen; die Tore in den Balken ergeben den
   Endstand; Verlängerung; Überhang von 5 und von 90 Sekunden.
+- Version 1: Die vorhandenen Tests laufen unverändert weiter. Zusätzlich ist der Bericht
+  zum Beispielspiel vor und nach jedem Schritt Zeichen für Zeichen gleich, bis auf die
+  Token-Farben, die in der HTML-Datei dazukommen.
+- Umschalter: Anzeige, HTML-Datei und Druck folgen der Wahl, sie bleibt nach dem
+  Neuladen erhalten, und ein gesperrter Speicher stört nicht.
 - Bericht: Spiel ohne Tor, ohne Wechsel, ohne Positionen, ohne Spielzüge, ohne
   Halbzeit, mit Nummern außerhalb des Kaders, mit alter Datei ohne Kopfzeile.
 - Druck: A4 aus Chromium mit 11, 14 und 16 eingesetzten Personen, jeweils drei
@@ -266,7 +290,8 @@ Voraussetzung ist, dass PR 17 (Spielzüge) in `main` ist.
 Das hat bisher niemand ausdrücklich entschieden und darf beim Lesen geändert werden:
 
 - Quoten enthalten Siebenmeter.
-- +/− je 60 Minuten, Führungswechsel, Ausgleiche und torlose Phase entfallen.
+- +/− je 60 Minuten, Führungswechsel, Ausgleiche und torlose Phase stehen nur in Version 1.
+- Version 2 ist vorgewählt, sobald sie fertig ist; Dateien aus Version 1 enden auf `-v1`.
 - Notizen bleiben im Bericht, weil nach der Nachlese nur noch solche zum Spiel darin stehen.
 - Der Prüfkasten zeigt auch Notizen, nicht nur Hinweise.
 - Besetzungen: höchstens fünf, ab zwei Minuten.
