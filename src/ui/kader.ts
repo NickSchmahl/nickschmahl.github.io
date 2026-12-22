@@ -1,11 +1,17 @@
 import type { Spieler } from '../domain/ereignis';
 import { pruefeKader, zeileEinsortieren } from '../domain/kader';
 import type { Rohzeile } from '../domain/kader';
-import { kaderLaden, kaderSpeichern } from '../persistenz/speicher';
+import { naechsteFreie, pruefeSpielzuege } from '../domain/spielzug';
+import type { Spielzug, Spielzugzeile } from '../domain/spielzug';
+import { kaderLaden, kaderSpeichern, spielzuegeLaden, spielzuegeSpeichern } from '../persistenz/speicher';
 import { htmlEscapen } from '../bericht/html';
 import { kopfleiste } from './kopf';
+import { spielzugkarteHtml } from './spielzuege';
 
 export { htmlEscapen };
+
+const alsZeilen = (spielzuege: readonly Spielzug[]): Spielzugzeile[] =>
+  spielzuege.map((s) => ({ nummer: String(s.nummer), name: s.name }));
 
 /**
  * Eine Zeile der Maske. `offen` heißt: noch nicht übernommen und einsortiert,
@@ -17,6 +23,7 @@ export type Kaderzeile = Rohzeile & { offen?: 'neu' | 'geaendert'; vorher?: { nu
 /** Alles, was die Stammkader-Seite zeigt; `kaderHtml` macht daraus Markup ohne DOM. */
 export interface KaderAnsicht {
   zeilen: readonly Kaderzeile[];
+  spielzuege?: readonly Spielzugzeile[];
   fehler?: readonly string[];
   /** Die gerade einsortierte Zeile; sie leuchtet kurz auf. */
   frisch?: number;
@@ -49,6 +56,7 @@ export function kaderHtml(a: KaderAnsicht): string {
       <div class="seite">
         ${kopfleiste('Stammkader')}
         <main class="inhalt mit-leiste">
+          <div class="spalte">
           <section class="karte kader-karte">
             <h2 class="abschnitt-titel">Spieler:innen</h2>
             <table class="tabelle kader-tabelle">
@@ -69,6 +77,8 @@ export function kaderHtml(a: KaderAnsicht): string {
             </table>
             <button type="button" class="zeile-dazu" data-dazu>+ Spieler:in hinzufügen</button>
           </section>
+          ${spielzugkarteHtml(a.spielzuege ?? [])}
+          </div>
           <aside class="leiste">
             <section class="karte">
               <h2 class="abschnitt-titel">Kader</h2>
@@ -85,6 +95,8 @@ export function kaderHtml(a: KaderAnsicht): string {
               <div class="knopfspalte">
                 <button type="button" class="knopf" id="ausgeben">Kader als JSON sichern</button>
                 <label class="knopf datei">Kader aus JSON laden<input id="einlesen" type="file" accept="application/json" /></label>
+                <button type="button" class="knopf" id="spielzuege-ausgeben">Spielzüge als JSON sichern</button>
+                <label class="knopf datei">Spielzüge aus JSON laden<input id="spielzuege-einlesen" type="file" accept="application/json" /></label>
                 ${a.auswerten ? '<label class="knopf datei">Spiel aus Datei auswerten<input id="spiel-einlesen" type="file" accept=".jsonl" /></label>' : ''}
               </div>
             </section>
@@ -106,6 +118,7 @@ export async function zeigeKader(
     torwart: s.torwart,
   }));
   if (zeilen.length === 0) zeilen = [{ nummer: '', name: '', torwart: false, offen: 'neu' }];
+  let spielzugzeilen = alsZeilen(await spielzuegeLaden());
 
   interface Zeichnen {
     fehler?: string[];
@@ -117,7 +130,7 @@ export async function zeigeKader(
   }
 
   function zeichne({ fehler = [], fokus, frisch, meldung }: Zeichnen = {}): void {
-    wurzel.innerHTML = kaderHtml({ zeilen, fehler, frisch, meldung, auswerten: auswerten !== undefined });
+    wurzel.innerHTML = kaderHtml({ zeilen, spielzuege: spielzugzeilen, fehler, frisch, meldung, auswerten: auswerten !== undefined });
 
     const feldIn = (i: number, feld: 'nummer' | 'name'): HTMLInputElement | null =>
       wurzel.querySelector<HTMLInputElement>(`input[data-feld="${feld}"][data-i="${i}"]`);
@@ -202,13 +215,57 @@ export async function zeigeKader(
 
     wurzel.querySelectorAll('[data-dazu]').forEach((knopf) => knopf.addEventListener('click', zeileDazu));
 
-    wurzel.querySelector('#speichern')?.addEventListener('click', async () => {
-      const ergebnis = pruefeKader(zeilen);
+    wurzel.querySelectorAll<HTMLInputElement>('input[data-spielzug]').forEach((feld) => {
+      feld.addEventListener('input', () => {
+        const zeile = spielzugzeilen[Number(feld.dataset.i)];
+        if (!zeile) return;
+        if (feld.dataset.spielzug === 'nummer') zeile.nummer = feld.value;
+        else zeile.name = feld.value;
+      });
+    });
+
+    wurzel.querySelectorAll<HTMLButtonElement>('button[data-spielzug-loeschen]').forEach((knopf) => {
+      knopf.addEventListener('click', () => {
+        spielzugzeilen.splice(Number(knopf.dataset.spielzugLoeschen), 1);
+        zeichne();
+      });
+    });
+
+    wurzel.querySelector('#spielzug-dazu')?.addEventListener('click', () => {
+      spielzugzeilen.push({ nummer: naechsteFreie(spielzugzeilen), name: '' });
+      zeichne();
+      wurzel.querySelector<HTMLInputElement>(`input[data-spielzug="name"][data-i="${spielzugzeilen.length - 1}"]`)?.focus();
+    });
+
+    wurzel.querySelector('#spielzuege-ausgeben')?.addEventListener('click', () => {
+      const ergebnis = pruefeSpielzuege(spielzugzeilen);
       if (!ergebnis.ok) {
         zeichne({ fehler: ergebnis.fehler });
         return;
       }
+      herunterladen('spielzuege.json', JSON.stringify(ergebnis.spielzuege, null, 2));
+    });
+
+    wurzel.querySelector<HTMLInputElement>('#spielzuege-einlesen')?.addEventListener('change', async (ereignis) => {
+      const datei = (ereignis.target as HTMLInputElement).files?.[0];
+      if (!datei) return;
+      try {
+        spielzugzeilen = alsZeilen(JSON.parse(await datei.text()) as Spielzug[]);
+        zeichne();
+      } catch {
+        zeichne({ fehler: ['Die Datei enthält keine Spielzüge.'] });
+      }
+    });
+
+    wurzel.querySelector('#speichern')?.addEventListener('click', async () => {
+      const ergebnis = pruefeKader(zeilen);
+      const spielzuege = pruefeSpielzuege(spielzugzeilen);
+      if (!ergebnis.ok || !spielzuege.ok) {
+        zeichne({ fehler: [...(ergebnis.ok ? [] : ergebnis.fehler), ...(spielzuege.ok ? [] : spielzuege.fehler)] });
+        return;
+      }
       await kaderSpeichern(ergebnis.kader);
+      await spielzuegeSpeichern(spielzuege.spielzuege);
       weiter(ergebnis.kader);
     });
 

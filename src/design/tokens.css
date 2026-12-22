@@ -2,7 +2,8 @@
  * Design-Tokens „Spielfeld“. Einzige Quelle für Farben, Schriften und Radien:
  * die App bindet die Datei als Stylesheet ein, der exportierte Bericht bettet
  * sie als Text ein. Hell ist der Grundsatz; dunkel folgt dem System, solange
- * niemand umgeschaltet hat, und der Druck ist immer hell.
+ * niemand umgeschaltet hat, und der Druck ist immer hell. Die Farben der
+ * Spielzugbalken sind in ihrer Reihenfolge auf Farbfehlsichtigkeit geprüft.
  */
 :root {
   --grund: #e7edf0;
@@ -22,6 +23,12 @@
   --markierung: rgba(224, 85, 43, .13);
   --gut-flaeche: rgba(23, 138, 95, .2);
   --schlecht-flaeche: rgba(201, 48, 58, .18);
+  --spielzug-tor: #178a5f;
+  --spielzug-siebenmeter: #7a55b5;
+  --spielzug-fehlwurf: #a87400;
+  --spielzug-ballverlust: #1f6f9f;
+  --spielzug-fehler: #c9303a;
+  --spielzug-schrift: #ffffff;
   --familie-zahl: "Saira Condensed", "Arial Narrow", sans-serif;
   --familie-text: "Saira", system-ui, sans-serif;
   --radius: 6px;
@@ -47,6 +54,12 @@
     --markierung: rgba(255, 122, 77, .18);
     --gut-flaeche: rgba(53, 194, 143, .25);
     --schlecht-flaeche: rgba(255, 107, 107, .25);
+    --spielzug-tor: #1fa876;
+    --spielzug-siebenmeter: #9a78dc;
+    --spielzug-fehlwurf: #c98f1e;
+    --spielzug-ballverlust: #3f97c9;
+    --spielzug-fehler: #e65a5a;
+    --spielzug-schrift: #0a171e;
     color-scheme: dark;
   }
 }
@@ -69,6 +82,12 @@
   --markierung: rgba(255, 122, 77, .18);
   --gut-flaeche: rgba(53, 194, 143, .25);
   --schlecht-flaeche: rgba(255, 107, 107, .25);
+  --spielzug-tor: #1fa876;
+  --spielzug-siebenmeter: #9a78dc;
+  --spielzug-fehlwurf: #c98f1e;
+  --spielzug-ballverlust: #3f97c9;
+  --spielzug-fehler: #e65a5a;
+  --spielzug-schrift: #0a171e;
   color-scheme: dark;
 }
 
@@ -92,6 +111,12 @@
     --markierung: rgba(224, 85, 43, .13);
     --gut-flaeche: rgba(23, 138, 95, .2);
     --schlecht-flaeche: rgba(201, 48, 58, .18);
+    --spielzug-tor: #178a5f;
+    --spielzug-siebenmeter: #7a55b5;
+    --spielzug-fehlwurf: #a87400;
+    --spielzug-ballverlust: #1f6f9f;
+    --spielzug-fehler: #c9303a;
+    --spielzug-schrift: #ffffff;
     color-scheme: light;
   }
 }

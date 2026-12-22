@@ -44,6 +44,17 @@ describe('Export: JSONL', () => {
     expect(JSON.parse(zeilen[1] ?? '')).toEqual(EREIGNISSE[0]);
   });
 
+  it('nimmt die Spielzüge des Spiels in die Kopfzeile und liest sie zurück', () => {
+    const spielzuege = [{ nummer: 2, name: 'Leerkreuzung' }];
+    const text = alsJsonl({ ...SPIEL, ereignisse: EREIGNISSE, spielzuege }, KADER);
+    expect(ausJsonl(text, { kader: [] }).spiel.spielzuege).toEqual(spielzuege);
+  });
+
+  it('liest Dateien ohne Spielzüge wie bisher', () => {
+    const text = alsJsonl({ ...SPIEL, ereignisse: EREIGNISSE }, KADER);
+    expect(ausJsonl(text, { kader: [] }).spiel).not.toHaveProperty('spielzuege');
+  });
+
   it('liest die eigene Ausgabe verlustfrei zurück', () => {
     const text = alsJsonl({ ...SPIEL, ereignisse: EREIGNISSE }, KADER);
     const { spiel, kader } = ausJsonl(text, { kader: [] });
@@ -232,5 +243,23 @@ describe('Export: Markdown und Dateiname', () => {
   it('ersetzt Sonderzeichen im Gegnernamen', () => {
     const spiel = { ...SPIEL, gegner: 'HSG Groß/Klein e.V.' };
     expect(dateiname(spiel, 'jsonl')).toBe('spiel-2026-09-06-hsg-gross-klein-e-v.jsonl');
+  });
+});
+
+describe('Export: Spielzüge im Markdown', () => {
+  const e = (seq: number, typ: string, t: number, rest = {}): Ereignis => ({ seq, t, wall: '', typ, ...rest });
+  const spielzuege = [{ nummer: 2, name: 'Leer|kreuzung' }];
+
+  it('ersetzt die Balken durch eine Tabelle und nennt den Namen im Verlauf', () => {
+    const ereignisse = [e(1, 'X', 10, { spielzug: 2 }), e(2, 'T', 20, { spieler: 7 }), e(3, 'X', 50, { spielzug: 2 }), e(4, 'BV', 60, { spieler: 7 })];
+    const md = alsMarkdown({ ...SPIEL, ereignisse, spielzuege }, [ZEILE], ZUSTAND_ANFANG);
+    expect(md).toContain('## Spielzüge');
+    expect(md).toContain('| Spielzug | Ansagen | erfolgreich | Tor | Siebenmeter geholt | Fehlwurf | Ballverlust | Techn. Fehler | ohne erfasstes Ende |');
+    expect(md).toContain('| 2 Leer\\|kreuzung | 2 | 1 | 1 | 0 | 0 | 1 | 0 | 0 |');
+    expect(md).toContain('- 00:10 — Spielzug 2 Leer|kreuzung');
+  });
+
+  it('lässt den Abschnitt ohne Ansagen weg', () => {
+    expect(alsMarkdown({ ...SPIEL, ereignisse: EREIGNISSE, spielzuege }, [ZEILE], ZUSTAND_ANFANG)).not.toContain('## Spielzüge');
   });
 });

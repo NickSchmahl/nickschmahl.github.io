@@ -44,7 +44,7 @@ describe('Tasten im Verlauf', () => {
     expect(verlaufTaste(auf(3), '1', reihe)).toEqual({ art: 'waehlen', auswahl: auf(3, '1') });
     expect(verlaufTaste(auf(3, '12'), '3', reihe)).toEqual({ art: 'waehlen', auswahl: auf(3, '123') });
     expect(verlaufTaste(auf(3, '123'), '4', reihe)).toEqual({ art: 'nichts' });
-    expect(verlaufTaste(auf(3, '12'), 'Enter', reihe)).toEqual({ art: 'spieler', seq: 3, nummer: 12 });
+    expect(verlaufTaste(auf(3, '12'), 'Enter', reihe)).toEqual({ art: 'nummer', seq: 3, nummer: 12 });
   });
 
   it('schließt mit Esc oder mit der Eingabetaste ohne Nummer', () => {
@@ -70,7 +70,7 @@ describe('Tasten im Verlauf', () => {
   });
 
   it('nimmt bei Einträgen ohne Spielerin keine Ziffern an, ⌫ löscht dann sofort', () => {
-    const ohne = { mitSpielerin: false };
+    const ohne = { mitNummer: false };
     expect(verlaufTaste(auf(3), '1', reihe, ohne)).toEqual({ art: 'nichts' });
     expect(verlaufTaste(auf(3), 'Backspace', reihe, ohne)).toEqual({ art: 'loeschen', seq: 3 });
   });
@@ -131,5 +131,12 @@ describe('Kurzbeschreibung', () => {
 
   it('zeigt bei einer Notiz den Text', () => {
     expect(kurzbeschreibung({ seq: 1, t: 90, wall: '', typ: '#', text: 'Abwehr zu flach' })).toBe('01:30 Notiz „Abwehr zu flach"');
+  });
+});
+
+describe('Kurzbeschreibung einer Ansage', () => {
+  it('nennt den Spielzug', () => {
+    const x = { seq: 1, t: 750, wall: '', typ: 'X', spielzug: 2 };
+    expect(kurzbeschreibung(x, [{ nummer: 2, name: 'Jugo' }])).toBe('12:30 Spielzug 2 Jugo');
   });
 });

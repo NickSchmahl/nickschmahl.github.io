@@ -14,6 +14,10 @@ describe('Ereignis bauen', () => {
     });
   });
 
+  it('nimmt bei einer Ansage die Nummer des Spielzugs mit auf', () => {
+    expect(baueEreignis(analyseVon('X12'), 5, 120, WALL)).toEqual({ seq: 5, t: 120, wall: WALL, typ: 'X', spielzug: 12 });
+  });
+
   it('nimmt die Wurfposition mit auf', () => {
     expect(baueEreignis(analyseVon('7T2'), 5, 120, WALL)).toMatchObject({ typ: 'T', spieler: 7, pos: 2 });
   });

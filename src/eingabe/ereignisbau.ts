@@ -9,5 +9,6 @@ export function baueEreignis(a: Analyse, seq: number, t: number, wall: string): 
   if (a.pos !== undefined) e.pos = a.pos;
   if (a.ein !== undefined) e.ein = a.ein;
   if (a.zeit !== undefined) e.zeit = a.zeit;
+  if (a.spielzug !== undefined) e.spielzug = a.spielzug;
   return e;
 }

@@ -12,13 +12,15 @@ export type Wirkung =
   | 'wechsel'
   | 'zaehler'
   | 'uhr'
+  /** Ansage eines Spielzugs; wirkt auf keine Zählung, ausgewertet wird sie in `spielzug.ts`. */
+  | 'spielzug'
   /** Freitext zum Zeitpunkt; wirkt auf nichts. */
   | 'notiz'
   /** Steuert die Erfassung, etwa das Schließen der Aufstellung nach der Pause; wirkt auf keine Zählung. */
   | 'steuerung';
 
 /** Bedeutung des Ziffernarguments hinter dem Code. */
-export type Argumentart = 'position' | 'spieler' | 'zeit';
+export type Argumentart = 'position' | 'spieler' | 'zeit' | 'spielzug';
 
 export interface Katalogeintrag {
   code: string;
@@ -46,6 +48,8 @@ export interface Ereignis {
   ein?: number;
   /** Zielspielzeit in Sekunden bei 'U'. */
   zeit?: number;
+  /** Nummer des angesagten Spielzugs bei 'X'. */
+  spielzug?: number;
   /** Freitext bei einer Notiz. */
   text?: string;
 }

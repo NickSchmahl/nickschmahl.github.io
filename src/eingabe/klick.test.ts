@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { analysiere, LEERER_PUFFER } from './grammatik';
-import { klickVorschlaege, nummerWaehlen, vorschlagWaehlen } from './klick';
+import { klickVorschlaege, nummerWaehlen, pufferNachSpielzug, vorschlagWaehlen } from './klick';
 
 const codes = (p: Parameters<typeof klickVorschlaege>[0]): string[] => klickVorschlaege(p).map((e) => e.code);
 
@@ -32,6 +32,13 @@ describe('Klicks in die Eingabe', () => {
   it('macht ein Tor mit einem Klick buchungsbereit, einen Wechsel nicht', () => {
     expect(analysiere(vorschlagWaehlen(nummerWaehlen(7), 'T')).art).toBe('bereit');
     expect(analysiere(vorschlagWaehlen(nummerWaehlen(7), 'W')).art).toBe('unfertig');
+  });
+
+  it('räumt mit einem Spielzug eine angefangene Ansage weg, sonst nichts', () => {
+    expect(pufferNachSpielzug({ ziffern: '', code: 'X', argument: '' })).toEqual(LEERER_PUFFER);
+    expect(pufferNachSpielzug({ ziffern: '', code: 'X', argument: '1' })).toEqual(LEERER_PUFFER);
+    const tor = { ziffern: '7', code: 'T', argument: '' };
+    expect(pufferNachSpielzug(tor)).toEqual(tor);
   });
 
   it('setzt mit einer Kachel nur deren Nummer', () => {

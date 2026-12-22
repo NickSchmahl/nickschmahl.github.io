@@ -44,6 +44,15 @@ describe('Stammkader-Seite', () => {
     expect(leiste).toContain('<b>2</b> Spieler:innen · <b>1</b> Torhüter:in');
   });
 
+  it('zeigt die Spielzüge unter der Kaderliste, ihre Dateien in der Leiste', () => {
+    const html = kaderHtml({ zeilen, spielzuege: [{ nummer: '2', name: 'Jugo' }] });
+    const leiste = html.indexOf('<aside');
+    expect(html.indexOf('value="Jugo"')).toBeGreaterThan(html.indexOf('data-feld="name" data-i="2"'));
+    expect(html.indexOf('value="Jugo"')).toBeLessThan(leiste);
+    expect(html.indexOf('id="spielzuege-ausgeben"')).toBeGreaterThan(leiste);
+    expect(html.indexOf('id="spielzuege-einlesen"')).toBeGreaterThan(leiste);
+  });
+
   it('bietet das Auswerten nur an, wenn es möglich ist', () => {
     expect(kaderHtml({ zeilen })).not.toContain('spiel-einlesen');
   });

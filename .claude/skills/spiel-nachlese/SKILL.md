@@ -94,6 +94,8 @@ Bericht fehlt. Dann gilt: nachfragen, und bis zur Antwort bleibt es stehen.
 | „Auszeit Gegner" als Notiz + `US` | `US` → `GAZ`, Notiz löschen |
 | Zeitstrafe des Gegners im Bericht, im Log keine | `GZ` zur passenden Zeit ergänzen |
 | „Uhr vergessen anzumachen" | `U` mit der richtigen Zeit vor dem `UL` einfügen, `t` aller folgenden Ereignisse bis zur nächsten `U` um den Versatz erhöhen; ein versehentliches `US`/`UL`-Paar löschen |
+| „das war Spielzug N", Ansage fehlt | `X` mit `"spielzug": N` direkt vor dem Abschluss einfügen, mit dessen `t`; bei `ST`/`SF` vor dem `SH` |
+| „nicht Spielzug N, sondern M" | `spielzug` im `X` ändern |
 | Verwarnung gegen einen Offiziellen | bleibt Notiz, dafür gibt es keinen Code |
 | Gegnerische Verwarnungen | werden nicht erfasst |
 | `UL` genau eine Sekunde (`wall`) vor `ST`/`SF`/`PS`/`GS`/`GSF` | hat die App beim Siebenmeter selbst nachgeholt, weil die Uhr noch stand (seit Dezember 2026); stimmt meist. Wurde der Siebenmeter erst lange nach dem Wurf eingetragen, ist die Uhr um diese Verzögerung zurück – nur korrigieren, wenn der Spielbericht es zeigt |
@@ -107,8 +109,8 @@ Bericht fehlt. Dann gilt: nachfragen, und bis zur Antwort bleibt es stehen.
 
 ## Regeln für die Datei
 
-- Zeile 1 ist der Kopf (`kopf`, `gegner`, `datum`, `kader`). `gegner` und `datum`
-  bleiben. Der `kader` muss genau die Spielerinnen enthalten, die an diesem Tag
+- Zeile 1 ist der Kopf (`kopf`, `gegner`, `datum`, `kader`, ggf. `spielzuege`).
+  `gegner`, `datum` und `spielzuege` bleiben. Der `kader` muss genau die Spielerinnen enthalten, die an diesem Tag
   dabei waren: Nummern aus dem Log, die fehlen, ergänzt du mit dem Vornamen aus
   dem Bericht (Torhüterin: wer im Log im Tor wechselt oder pariert), und
   Einträge ohne ein einziges Ereignis, die im Bericht nicht stehen, nimmst du

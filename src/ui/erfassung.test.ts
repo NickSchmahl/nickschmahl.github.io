@@ -201,3 +201,17 @@ describe('Feld und Bank', () => {
     expect(bank.map((s) => s.nummer)).toEqual([9]);
   });
 });
+
+describe('Ansagen in der Erfassung', () => {
+  it('nennt im Verlauf den Spielzug mit entschärftem Namen', () => {
+    const x = { seq: 1, t: 0, wall: '', typ: 'X', spielzug: 2 };
+    expect(verlaufText(x, [{ nummer: 2, name: 'A <B>' }])).toBe('Spielzug <small>· 2 A &lt;B&gt;</small>');
+    expect(verlaufText(x)).toBe('Spielzug <small>· 2 (nicht angelegt)</small>');
+  });
+
+  it('erklärt nach X die Nummer statt der üblichen Tasten', () => {
+    const html = tastenhilfe(false, false, true);
+    expect(html).toContain('Nummer des Spielzugs');
+    expect(html).not.toContain('Leertaste');
+  });
+});

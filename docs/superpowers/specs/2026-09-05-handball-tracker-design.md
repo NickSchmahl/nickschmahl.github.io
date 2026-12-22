@@ -63,6 +63,7 @@ src/
     katalog.ts       Konfiguration: Kategorien, Tastenbelegung, Wirkung
     reduzierer.ts    reduce(Ereignisse) -> Zustand
     statistik.ts     Zustand -> Kennzahlen
+    spielzug.ts      Ansagen und was aus ihnen wurde
   eingabe/
     grammatik.ts     Tastenpuffer -> Ereignis
   ui/
@@ -91,7 +92,7 @@ Eine Ereigniszeile:
 - `wall` — Echtzeit; erlaubt es, nach einer Uhrkorrektur nachzuvollziehen, was
   tatsächlich wann geschah, und ist die Grundlage jeder späteren Nachbearbeitung
 - `typ` — Kategorie aus dem Katalog
-- weitere Felder je nach Typ: `spieler`, `pos`, `ein`, `aus`, `notiz`
+- weitere Felder je nach Typ: `spieler`, `pos`, `ein`, `aus`, `notiz`, `spielzug`
 
 Gespeichert wird als JSON Lines: eine Zeile je Ereignis, anhängend geschrieben.
 
@@ -119,6 +120,7 @@ Katalogmetadaten zu abstrahieren wäre eine Indirektion ohne zweiten Nutzer.
 | `wechsel` | verändert die Feldbesetzung |
 | `zaehler` | reine Zählung ohne Nebenwirkung |
 | `uhr` | Start, Stopp, Korrektur, Abschnittswechsel |
+| `spielzug` | Ansage eines Spielzugs; ändert keinen Zustand, ausgewertet in `spielzug.ts` |
 | `notiz` | wird nur im Verlauf angezeigt |
 
 ## 6. Ereigniskatalog
@@ -237,6 +239,15 @@ Gegners = `GT` + `GS` + `GF` + Paraden; der Reduzierer führt sie als
 | `UL` | Uhr läuft — von der Leertaste erzeugt | `uhr` |
 | `US` | Uhr steht — von der Leertaste erzeugt | `uhr` |
 
+**Spielzug (ohne Spielernummer)**
+
+| Code | Aktion | Wirkung |
+|---|---|---|
+| `X` | Spielzug angesagt; das Ziffernargument ist seine Nummer (1 bis 99) | `spielzug` |
+
+Was aus einer Ansage wird, liest die Anwendung aus dem, was danach erfasst wird.
+Regeln und Einzelheiten in `2026-12-22-spielzuege-design.md`.
+
 **Wurfpositionen** — Ziffernargument nach `T` oder `F`, von links nach rechts
 über die Angriffsreihe:
 
@@ -267,7 +278,7 @@ schlechter als gar nicht erfasst. Nachrüsten ist jeweils ein Eintrag in
   Wartezeit. Deshalb sind einstellige und zweistellige Nummern nebeneinander
   eindeutig: `7T` ist Nr. 7, `77T` ist Nr. 77.
 - Ziffern **nach** dem Code sind dessen Argument: Wurfposition bei `T` und `F`,
-  einwechselnde Nummer bei `W`, Uhrzeit bei `U`.
+  einwechselnde Nummer bei `W`, Uhrzeit bei `U`, Spielzug bei `X`.
 - Die Eingabetaste bestätigt. Sie ist notwendig, weil `T` und `TF` beide gültige
   Codes sind — ohne Bestätigung wäre nicht entscheidbar, ob die Eingabe fertig
   ist. Ebenso `GT` und `GTG`.
@@ -291,6 +302,7 @@ GT⏎        Gegentor
 GTG⏎       Gegentor aus Gegenstoß
 GF⏎        Fehlwurf des Gegners
 U2003⏎     Uhr auf 20:03 stellen
+X2⏎        Spielzug 2 angesagt
 ```
 
 Sofort wirkende Tasten, ohne Bestätigung:
@@ -350,6 +362,10 @@ Beim Speichern wird geprüft: doppelt vergebene Trikotnummern werden abgewiesen,
 weil sie jede Zuordnung mehrdeutig machen; führende Nullen werden entfernt,
 damit `07` und `7` nicht als zwei Spieler geführt werden.
 
+Darunter stehen die Spielzüge der Mannschaft mit Nummer und Name, ebenfalls als
+JSON aus- und einlesbar. Beim Spielstart wird die Liste mit dem Spiel
+gespeichert; spätere Änderungen lassen alte Spiele unberührt.
+
 ### Spielstart
 
 Gegner und Datum eintragen, dann den **Spieltagskader** festlegen: In der Karte
@@ -375,6 +391,8 @@ Ein Fenster, kein Scrollen. Von oben nach unten:
 - **Feld** — bis zu sieben Plätze mit Nummer, Name und Kurzzahlen; rot
   hinterlegt bei laufender Zeitstrafe, mit Restzeit
 - **Bank** — übrige Spieler des Kaders
+- **Spielzugleiste** — nur mit angelegten Spielzügen; ein Klick sagt an, der
+  laufende ist hervorgehoben
 - **Eingabezeile** — der Puffer im Klartext
 - **Feed** — die letzten Ereignisse, das jüngste oben
 
@@ -399,7 +417,7 @@ der Auswertung verwendet; während der Erfassung ist sie überflüssig.
 
 Aus der Erfassung heraus (Knopf „Auswertung“) oder vom Kaderbildschirm aus
 durch Laden einer JSONL-Datei. Zeigt Verlauf, Schlaglichter, Kennzahlen je
-Halbzeit, Siebenmeter, Über-/Unterzahl, Phasen, Aufstellungen, die Bilanz auf
+Halbzeit, Spielzüge, Siebenmeter, Über-/Unterzahl, Phasen, Aufstellungen, die Bilanz auf
 dem Feld je Spielerin und je Spielerin Einsatzleiste und Ereignisliste; lässt
 sich als einzelne HTML-Datei speichern oder auf A4 drucken. Beenden des Spiels
 ist hier ein eigener Knopf.
@@ -435,7 +453,7 @@ lässt sich als JSON ausgeben und wieder einlesen.
 Exportiert wird in drei Formen:
 
 - `spiel-JJJJ-MM-TT-<gegner>.jsonl` — die rohen Ereignisse, verlustfrei; die
-  erste Zeile ist ein Kopf mit Gegner, Datum und Kader, damit die Datei allein
+  erste Zeile ist ein Kopf mit Gegner, Datum, Kader und Spielzügen, damit die Datei allein
   für eine spätere Auswertung genügt
 - `spiel-JJJJ-MM-TT-<gegner>.csv` — Spielerstatistik: Nummer, Name, Einsatzzeit,
   Tore, Würfe, Wurfquote, Siebenmeter-Tore und -Versuche, Assists, technische

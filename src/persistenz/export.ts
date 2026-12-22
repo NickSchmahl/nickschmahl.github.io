@@ -2,6 +2,8 @@ import type { Ereignis, Spieler } from '../domain/ereignis';
 import { gegnerJeAbschnitt, wurfbild } from '../domain/auswertung';
 import type { Gegnerkennzahlen, Torbilanz } from '../domain/auswertung';
 import type { Zustand } from '../domain/reduzierer';
+import { ERGEBNISSE, spielzugName, spielzugbilanz } from '../domain/spielzug';
+import type { Spielzug } from '../domain/spielzug';
 import type { SpielerStatistik } from '../domain/statistik';
 import { ballverluste, leistungsindex, teamstatistik } from '../domain/statistik';
 import { PARADEN, findeEintrag } from '../domain/katalog';
@@ -9,14 +11,15 @@ import { POSITIONEN, alsUhrzeit } from '../eingabe/grammatik';
 import { NOTIZ_CODE, notizen } from '../eingabe/notiz';
 import type { Spiel } from './speicher';
 
-interface JsonlKopf { kopf: 1; gegner: string; datum: string; kader: Spieler[] }
+interface JsonlKopf { kopf: 1; gegner: string; datum: string; kader: Spieler[]; spielzuege?: Spielzug[] }
 
 /**
- * Erste Zeile ist der Kopf mit Gegner, Datum und Kader — sonst wären in der
- * Datei nur Nummern. Der Schlüssel `kopf` kommt in keinem Ereignis vor.
+ * Erste Zeile ist der Kopf mit Gegner, Datum, Kader und Spielzügen — sonst wären
+ * in der Datei nur Nummern. Der Schlüssel `kopf` kommt in keinem Ereignis vor.
  */
 export function alsJsonl(spiel: Spiel, kader: readonly Spieler[]): string {
   const kopf: JsonlKopf = { kopf: 1, gegner: spiel.gegner, datum: spiel.datum, kader: [...kader] };
+  if (spiel.spielzuege) kopf.spielzuege = spiel.spielzuege;
   return [JSON.stringify(kopf), ...spiel.ereignisse.map((e) => JSON.stringify(e))].join('\n');
 }
 
@@ -53,7 +56,9 @@ export function ausJsonl(text: string, ersatz: JsonlErsatz): { spiel: Spiel; kad
 
   const { gegner, datum } = kopf ?? ausDateiname(ersatz.dateiname);
   const kader = kopf?.kader ?? [...ersatz.kader];
-  return { spiel: { id: `import-${datum}-${gegner}`, gegner, datum, ereignisse }, kader };
+  const spiel: Spiel = { id: `import-${datum}-${gegner}`, gegner, datum, ereignisse };
+  if (kopf?.spielzuege) spiel.spielzuege = kopf.spielzuege;
+  return { spiel, kader };
 }
 
 const CSV_KOPF = [
@@ -147,7 +152,24 @@ function wurfbildTabelle(ereignisse: readonly Ereignis[]): string {
   ].join('\n');
 }
 
+/** Dieselben Zahlen wie die Balken im Bericht; ohne Ansagen entfällt der Abschnitt. */
+function spielzugAbschnitt(ereignisse: readonly Ereignis[], spielzuege: readonly Spielzug[]): string {
+  const { zeilen } = spielzugbilanz(ereignisse);
+  if (zeilen.length === 0) return '';
+  const name = (nummer: number): string => spielzugName(spielzuege, nummer).replace(/\|/g, '\\|');
+  return [
+    '## Spielzüge',
+    '',
+    `| Spielzug | Ansagen | erfolgreich | ${ERGEBNISSE.map((e) => e.text).join(' | ')} |`,
+    `|---|---:|---:|${ERGEBNISSE.map(() => '---:').join('|')}|`,
+    ...zeilen.map((z) => `| ${name(z.spielzug)} | ${z.anzahl} | ${z.erfolge} | ${ERGEBNISSE.map((e) => z.ausgaenge[e.art]).join(' | ')} |`),
+    '',
+    '',
+  ].join('\n');
+}
+
 export function alsMarkdown(spiel: Spiel, zeilen: readonly SpielerStatistik[], z: Zustand): string {
+  const spielzuege = spiel.spielzuege ?? [];
   const team = teamstatistik(spiel.ereignisse);
   const gegenstoesse = `Gegenstöße: ${team.gegenstossTore}/${team.gegenstossWuerfe} · Gegner ${team.gegnerGegenstossTore}/${team.gegnerGegenstossWuerfe}`;
   const kopf = `# Spiel gegen ${spiel.gegner}\n\n${spiel.datum} · Endstand **${z.toreEigen}:${z.toreGegner}** · ${gegenstoesse}\n`;
@@ -171,7 +193,8 @@ export function alsMarkdown(spiel: Spiel, zeilen: readonly SpielerStatistik[], z
       const eintrag = findeEintrag(e.typ);
       const wer = e.spieler === undefined ? '' : ` Nr. ${e.spieler}`;
       const was = e.typ === NOTIZ_CODE ? `Notiz: ${e.text ?? ''}` : eintrag?.bezeichnung ?? e.typ;
-      return `- ${alsUhrzeit(e.t)}${wer} — ${was}`;
+      const spielzug = e.spielzug === undefined ? '' : ` ${spielzugName(spielzuege, e.spielzug)}`;
+      return `- ${alsUhrzeit(e.t)}${wer} — ${was}${spielzug}`;
     })
     .join('\n');
 
@@ -179,7 +202,7 @@ export function alsMarkdown(spiel: Spiel, zeilen: readonly SpielerStatistik[], z
   const notizAbschnitt = liste.length === 0 ? ''
     : `\n## Notizen\n\n${liste.map((n) => `- ${alsUhrzeit(n.t)} ${n.text}`).join('\n')}\n`;
 
-  return `${kopf}\n## Spieler\n\n${tabelle}\n\n## Gegner\n\n${gegner}\n## Wurfbild\n\n${wurfbildTabelle(spiel.ereignisse)}\n## Verlauf\n\n${verlauf}\n${notizAbschnitt}`;
+  return `${kopf}\n## Spieler\n\n${tabelle}\n\n## Gegner\n\n${gegner}\n## Wurfbild\n\n${wurfbildTabelle(spiel.ereignisse)}\n${spielzugAbschnitt(spiel.ereignisse, spielzuege)}## Verlauf\n\n${verlauf}\n${notizAbschnitt}`;
 }
 
 export function dateiname(spiel: Spiel, endung: 'jsonl' | 'csv' | 'md' | 'html'): string {

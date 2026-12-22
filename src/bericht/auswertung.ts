@@ -6,11 +6,13 @@ import {
 import type { Gegnerkennzahlen, Serie, Teamkennzahlen, Torbilanz } from '../domain/auswertung';
 import { KATALOG, PARADEN, POSITION_GEGENSTOSS } from '../domain/katalog';
 import { reduziere } from '../domain/reduzierer';
+import { spielzugName, spielzugbilanz } from '../domain/spielzug';
+import type { Spielzug } from '../domain/spielzug';
 import { MINDESTEINSATZ_FUER_NORMIERUNG, leistungsindex, statistik } from '../domain/statistik';
 import type { SpielerStatistik } from '../domain/statistik';
 import { POSITIONEN, alsUhrzeit } from '../eingabe/grammatik';
 import { notizen } from '../eingabe/notiz';
-import { einsatzleiste, phasenbalken, verlaufskurve, wurfbildFeld } from './diagramme';
+import { einsatzleiste, phasenbalken, spielzugbalken, verlaufskurve, wurfbildFeld } from './diagramme';
 import { alsDatum, dezimal, htmlEscapen, prozent } from './html';
 import TOKENS_CSS from '../design/tokens.css?raw';
 import { logoHtml } from '../design/logo';
@@ -22,6 +24,8 @@ export interface Spielbericht {
   gegner: string;
   datum: string;
   ereignisse: readonly Ereignis[];
+  /** Die Liste vom Spielstart; sie löst die Nummern der Ansagen auf. */
+  spielzuege?: readonly Spielzug[];
 }
 
 /** Codes, deren Zählung bereits in den Kopfwerten der Karte steckt. */
@@ -300,6 +304,17 @@ function spielerinKarte(
   </section>`;
 }
 
+/** Nur mit Ansagen — wer keine Spielzüge nutzt, sieht im Bericht nichts davon. */
+function spielzugAbschnitt(ereignisse: readonly Ereignis[], spielzuege: readonly Spielzug[]): string {
+  const { zeilen, abgeloest } = spielzugbilanz(ereignisse);
+  if (zeilen.length === 0) return '';
+  const abgeloestText = abgeloest.length === 0 ? ''
+    : ` Durch eine weitere Ansage abgelöst und nicht mitgezählt: ${abgeloest.map((a) => `${htmlEscapen(spielzugName(spielzuege, a.spielzug))} ${a.anzahl}×`).join(', ')}.`;
+  return `<h2>Spielzüge</h2>
+    ${spielzugbalken(zeilen, spielzuege)}
+    <p class="hinweis">Rechts: Tore und herausgeholte Siebenmeter von allen Ansagen.${abgeloestText}</p>`;
+}
+
 export function berichtHtml(spiel: Spielbericht, kader: readonly Spieler[]): string {
   const { ereignisse } = spiel;
   const zustand = reduziere(ereignisse);
@@ -335,6 +350,7 @@ export function berichtHtml(spiel: Spielbericht, kader: readonly Spieler[]): str
     ${kennzahlenTabelle(abschnitte, gesamt)}
     <h2>Wurfbild</h2>
     ${wurfbildAbschnitt(ereignisse)}
+    ${spielzugAbschnitt(ereignisse, spiel.spielzuege ?? [])}
     <h2>Gegner</h2>
     ${gegnerAbschnitt(ereignisse)}
     <h2>Siebenmeter</h2>

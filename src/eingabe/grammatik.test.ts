@@ -203,3 +203,25 @@ describe('Positionshilfe', () => {
     for (const t of ['', '7', '7TF', '7TG', 'GT', '7T9']) expect(positionGefragt(tippe(t))).toBe(false);
   });
 });
+
+describe('Ansage eines Spielzugs', () => {
+  const x = (argument: string, ziffern = '') => ({ ziffern, code: 'X', argument });
+  const LISTE = [{ nummer: 2, name: 'Leerkreuzung' }];
+
+  it('braucht die Nummer des Spielzugs, aber keine Spielerin', () => {
+    expect(analysiere(x('')).art).toBe('unfertig');
+    expect(analysiere(x('2'))).toMatchObject({ art: 'bereit', spielzug: 2 });
+    expect(analysiere(x('12'))).toMatchObject({ art: 'bereit', spielzug: 12 });
+    expect(analysiere(x('2', '7')).art).toBe('unbekannt');
+  });
+
+  it('nimmt nur 1 bis 99', () => {
+    for (const argument of ['0', '100']) expect(analysiere(x(argument)).art).toBe('unbekannt');
+  });
+
+  it('nennt im Klartext den Namen', () => {
+    expect(klartext(x(''), [], LISTE)).toBe('Spielzug · Nr. __');
+    expect(klartext(x('2'), [], LISTE)).toBe('Spielzug · 2 Leerkreuzung');
+    expect(klartext(x('7'), [], LISTE)).toBe('Spielzug · 7 (nicht angelegt)');
+  });
+});

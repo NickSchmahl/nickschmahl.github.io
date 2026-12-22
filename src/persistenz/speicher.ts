@@ -1,5 +1,6 @@
 import type { Ereignis, Spieler } from '../domain/ereignis';
 import type { LetztesAufgebot } from '../domain/spieltag';
+import type { Spielzug } from '../domain/spielzug';
 
 export interface Spiel {
   id: string;
@@ -13,6 +14,8 @@ export interface Spiel {
    * Spielständen von vor dieser Änderung.
    */
   kader?: Spieler[];
+  /** Kopie der Spielzugliste vom Spielstart; fehlt, wenn es keine gab. */
+  spielzuege?: Spielzug[];
 }
 
 const DB_NAME = 'handball-tracker';
@@ -84,6 +87,15 @@ export async function kaderLaden(): Promise<Spieler[]> {
 }
 
 const SCHLUESSEL_LETZTES_AUFGEBOT = 'letztes-aufgebot';
+const SCHLUESSEL_SPIELZUEGE = 'spielzuege';
+
+export async function spielzuegeSpeichern(spielzuege: readonly Spielzug[]): Promise<void> {
+  await schreiben(SPEICHER_META, [...spielzuege], SCHLUESSEL_SPIELZUEGE);
+}
+
+export async function spielzuegeLaden(): Promise<Spielzug[]> {
+  return (await lesen<Spielzug[]>(SPEICHER_META, SCHLUESSEL_SPIELZUEGE)) ?? [];
+}
 
 /**
  * Legt das Spiel an und markiert es als laufend. Mit `aufgebot` wird außerdem
@@ -94,9 +106,11 @@ export async function spielAnlegen(
   datum: string,
   kader?: readonly Spieler[],
   aufgebot?: LetztesAufgebot,
+  spielzuege: readonly Spielzug[] = [],
 ): Promise<Spiel> {
   const spiel: Spiel = { id: `${datum}-${Date.now()}`, gegner, datum, ereignisse: [] };
   if (kader) spiel.kader = [...kader];
+  if (spielzuege.length > 0) spiel.spielzuege = [...spielzuege];
   const db = await datenbank();
   // Spiel-Datensatz und Laufend-Marker in einer Transaktion: entweder landen
   // beide, oder keiner — sonst wäre ein frisch angelegtes Spiel nach einem

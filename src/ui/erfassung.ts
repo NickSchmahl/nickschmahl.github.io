@@ -1,6 +1,8 @@
 import type { Ereignis, Katalogeintrag, Spieler } from '../domain/ereignis';
 import { PARADEN, findeEintrag } from '../domain/katalog';
 import type { Strafe, Zustand } from '../domain/reduzierer';
+import { istAnsage, spielzugName } from '../domain/spielzug';
+import type { Spielzug } from '../domain/spielzug';
 import { leistungsindex } from '../domain/statistik';
 import type { SpielerStatistik, Teamstatistik } from '../domain/statistik';
 import type { Puffer } from '../eingabe/grammatik';
@@ -10,6 +12,7 @@ import { dezimal, htmlEscapen } from '../bericht/html';
 import { logoHtml } from '../design/logo';
 import { themaKnopfHtml } from './thema';
 import type { Kachelwert } from './kachelwert';
+import { seitAnsage, spielzugleisteHtml, spielzugwahlHtml } from './spielzuege';
 import { auffaelligeEintraege, verlaufszeilen } from './verlauf';
 import type { Auswahl, Verlaufszeile } from './verlauf';
 
@@ -33,6 +36,13 @@ export interface Ansicht {
   vorschlaege: readonly Katalogeintrag[];
   /** Der getippte Code nimmt eine Wurfposition; die Tastenhilfe zeigt dann die Ziffern. */
   positionGefragt: boolean;
+  /** Die Spielzüge dieses Spiels; leer heißt: keine Leiste. */
+  spielzuege: readonly Spielzug[];
+  laufenderSpielzug: { spielzug: number; t: number } | undefined;
+  /** Nach `X` fragt die Leiste nach der Nummer. */
+  spielzugGefragt: boolean;
+  /** Die hinter `X` getippte Nummer, sobald sie gültig ist. */
+  spielzugGewaehlt: number | undefined;
   /** Die im Verlauf gewählte Zeile, sonst undefined. */
   auswahl: Auswahl | undefined;
   /** Rückmeldung in der Eingabezeile, z. B. nach dem Löschen. */
@@ -61,10 +71,13 @@ export function strafanzeigen(strafen: readonly Strafe[], jetztT: number): Straf
   });
 }
 
-/** Die Zeile unter der Eingabe. Steht ein Wurfcode, ersetzen die Positionsziffern die übliche Hilfe. */
-export function tastenhilfe(auswahl: boolean, positionGefragt: boolean): string {
+/** Die Zeile unter der Eingabe. Steht ein Wurfcode oder eine Ansage, ersetzt deren Argument die übliche Hilfe. */
+export function tastenhilfe(auswahl: boolean, positionGefragt: boolean, spielzugGefragt = false): string {
   if (auswahl) {
-    return '<span><kbd>↑</kbd><kbd>↓</kbd> wählen</span><span>Zahl <kbd>⏎</kbd> Spieler:in setzen</span><span><kbd>⌫</kbd> löschen</span><span><kbd>Esc</kbd> zurück zur Eingabe</span><span><kbd>Leertaste</kbd> Uhr</span>';
+    return '<span><kbd>↑</kbd><kbd>↓</kbd> wählen</span><span>Zahl <kbd>⏎</kbd> Nummer ändern</span><span><kbd>⌫</kbd> löschen</span><span><kbd>Esc</kbd> zurück zur Eingabe</span><span><kbd>Leertaste</kbd> Uhr</span>';
+  }
+  if (spielzugGefragt) {
+    return '<span>Nummer des Spielzugs</span><span><kbd>⏎</kbd> buchen</span><span><kbd>Esc</kbd> verwerfen</span>';
   }
   if (positionGefragt) {
     const positionen = Object.entries(POSITIONEN_KURZ).map(([ziffer, kurz]) => `<span><kbd>${ziffer}</kbd> ${kurz}</span>`);
@@ -166,17 +179,24 @@ export function gegenstossZeile(t: Teamstatistik): string {
 }
 
 /** Der Text einer Verlaufszeile ohne Zeit und Nummer, die stehen in eigenen Spalten. */
-export function verlaufText(e: Ereignis): string {
+export function verlaufText(e: Ereignis, spielzuege: readonly Spielzug[] = []): string {
   if (e.typ === NOTIZ_CODE) return htmlEscapen(e.text ?? '');
   const bezeichnung = findeEintrag(e.typ)?.bezeichnung ?? e.typ;
   // Beim Wechsel ohne Richtung: wer hereinkommt, entscheidet erst die Feldbesetzung.
   if (e.ein !== undefined) return `${bezeichnung} ⇄ Nr. ${e.ein}`;
   if (e.pos !== undefined) return `${bezeichnung} <small>· ${POSITIONEN[e.pos] ?? e.pos}</small>`;
   if (e.zeit !== undefined) return `${bezeichnung} <small>· ${alsUhrzeit(e.zeit)}</small>`;
+  if (e.spielzug !== undefined) return `${bezeichnung} <small>· ${htmlEscapen(spielzugName(spielzuege, e.spielzug))}</small>`;
   return bezeichnung;
 }
 
-function zeileHtml(z: Verlaufszeile, auswahl: Auswahl | undefined): string {
+/** Das Zeichen in der Nummernspalte, wenn der Eintrag keine Spielerin hat. */
+function teamzeichen(wirkung: string | undefined): string {
+  if (wirkung === 'notiz') return '✎';
+  return wirkung === 'spielzug' ? '✕' : '·';
+}
+
+function zeileHtml(z: Verlaufszeile, auswahl: Auswahl | undefined, spielzuege: readonly Spielzug[]): string {
   if (z.art === 'abschnitt') return `<li class="verlauf-abschnitt">${z.abschnitt}. Abschnitt</li>`;
   const e = z.ereignis;
   const wirkung = findeEintrag(e.typ)?.wirkung;
@@ -189,12 +209,12 @@ function zeileHtml(z: Verlaufszeile, auswahl: Auswahl | undefined): string {
   ].filter(Boolean).join(' ');
   const wer = e.spieler !== undefined
     ? `<span class="wer">${e.spieler}</span>`
-    : `<span class="wer team">${wirkung === 'notiz' ? '✎' : '·'}</span>`;
+    : `<span class="wer team">${teamzeichen(wirkung)}</span>`;
   const hinweis = z.hinweis ? `<span class="hinweis">⚠ ${htmlEscapen(z.hinweis)}</span>` : '';
-  return `<li class="${klassen}" data-aktion="zeile" data-seq="${e.seq}"><time>${alsUhrzeit(e.t)}</time>${wer}<span class="was">${verlaufText(e)}</span>${hinweis}</li>`;
+  return `<li class="${klassen}" data-aktion="zeile" data-seq="${e.seq}"><time>${alsUhrzeit(e.t)}</time>${wer}<span class="was">${verlaufText(e, spielzuege)}</span>${hinweis}</li>`;
 }
 
-/** Unter der gewählten Zeile: Nummern zum Umsetzen, Löschen, Fertig. */
+/** Unter der gewählten Zeile: Nummern zum Umsetzen, Spielzug, Löschen, Fertig. */
 function bearbeitenHtml(e: Ereignis, auswahl: Auswahl, a: Ansicht): string {
   const mitSpielerin = e.spieler !== undefined;
   const nummern = a.kader.map((s) => {
@@ -208,10 +228,11 @@ function bearbeitenHtml(e: Ereignis, auswahl: Auswahl, a: Ansicht): string {
   const getippt = auswahl.nummer === '' ? 'oder Nummer tippen' : `neue Nr. <b>${auswahl.nummer}</b> ⏎`;
   return `<li class="bearbeiten">
       ${mitSpielerin ? `<span class="bearbeiten-titel">Spieler:in ändern</span><div class="nummernwahl">${nummern}</div>` : ''}
+      ${spielzugwahlHtml(a.ereignisse, e.seq, a.spielzuege)}
       <div class="knopfzeile">
         <button type="button" class="knopf gefahr klein" data-aktion="loeschen">Löschen</button>
         <button type="button" class="knopf klein" data-aktion="schliessen">Fertig</button>
-        ${mitSpielerin ? `<span class="getippt">${getippt}</span>` : ''}
+        ${mitSpielerin || istAnsage(e) ? `<span class="getippt">${getippt}</span>` : ''}
       </div>
     </li>`;
 }
@@ -223,7 +244,7 @@ function verlaufHtml(a: Ansicht): string {
     ? ''
     : `<button type="button" class="pille warnung" data-aktion="pruefen" title="Zum nächsten auffälligen Eintrag">${auffaellig} prüfen</button>`;
   const html = zeilen.map((z) => {
-    const zeile = zeileHtml(z, a.auswahl);
+    const zeile = zeileHtml(z, a.auswahl, a.spielzuege);
     return z.art === 'eintrag' && a.auswahl?.seq === z.ereignis.seq
       ? zeile + bearbeitenHtml(z.ereignis, a.auswahl, a)
       : zeile;
@@ -289,7 +310,7 @@ export function zeichneErfassung(wurzel: HTMLElement, a: Ansicht): void {
   const unbekannt = a.klartextZeile.endsWith('— unbekannt');
 
   const mitMeldung = a.meldung !== '' && a.klartextZeile === '';
-  const hilfe = tastenhilfe(a.auswahl !== undefined, a.positionGefragt);
+  const hilfe = tastenhilfe(a.auswahl !== undefined, a.positionGefragt, a.spielzugGefragt);
 
   // Das Neuzeichnen ersetzt die Liste; ohne das hier spränge der Verlauf bei jeder Taste nach oben.
   const scroll = wurzel.querySelector('.verlauf-liste')?.scrollTop ?? 0;
@@ -334,6 +355,9 @@ export function zeichneErfassung(wurzel: HTMLElement, a: Ansicht): void {
       </main>
 
       <div class="eingabe">
+        ${spielzugleisteHtml(a.spielzuege, {
+          jetztT: a.jetztT, gefragt: a.spielzugGefragt, gewaehlt: a.spielzugGewaehlt, laufend: a.laufenderSpielzug,
+        })}
         <div class="zeile${mitMeldung ? ' mit-meldung' : ''}"><span class="prompt">›</span><span class="puffer${unbekannt ? ' unbekannt' : ''}">${htmlEscapen(a.klartextZeile)}</span>${mitMeldung ? `<span class="meldung">${htmlEscapen(a.meldung)}</span>` : ''}</div>
         <div class="treffer">${treffer}</div>
         <div class="tastenhilfe">${hilfe}</div>
@@ -374,6 +398,9 @@ export function aktualisiereZeit(wurzel: HTMLElement, a: Ansicht): void {
   uhr.className = uhrKlassen(a);
   const status = uhr.querySelector('.uhr-status');
   if (status) status.textContent = uhrStatus(a);
+
+  const angesagt = wurzel.querySelector('.spielzug.laeuft time');
+  if (angesagt && a.laufenderSpielzug) angesagt.textContent = seitAnsage(a.laufenderSpielzug.t, a.jetztT);
 
   const anzeigen = strafanzeigen(a.zustand.strafen, a.jetztT);
   const meldungen = wurzel.querySelector('#meldungen');

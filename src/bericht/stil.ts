@@ -76,6 +76,18 @@ export const BERICHT_CSS = `
 .bericht .wb-leer-text { fill: var(--gedaempft); font-size: 18px; }
 .bericht .wb-name { fill: var(--gedaempft); font-size: 17px; }
 
+.bericht .sz-tor { fill: var(--spielzug-tor); }
+.bericht .sz-siebenmeter { fill: var(--spielzug-siebenmeter); }
+.bericht .sz-fehlwurf { fill: var(--spielzug-fehlwurf); }
+.bericht .sz-ballverlust { fill: var(--spielzug-ballverlust); }
+.bericht .sz-technischerFehler { fill: var(--spielzug-fehler); }
+.bericht .sz-offen { fill: var(--rand); }
+.bericht .sz-wert { fill: var(--spielzug-schrift); font-family: var(--familie-zahl); font-size: 15px; font-weight: 700; }
+.bericht .sz-wert-offen, .bericht .sz-name, .bericht .sz-nummer, .bericht .sz-summe, .bericht .sz-legende { fill: var(--schrift); }
+.bericht .sz-nummer { font-family: var(--familie-zahl); font-size: 18px; font-weight: 700; }
+.bericht .sz-name, .bericht .sz-summe { font-size: 14px; }
+.bericht .sz-legende { font-size: 12px; }
+
 /* Druck: A4, ohne Bedienelemente; hell machen die Tokens. Zugeklappte Details
    bleiben zu — wer sie auf Papier will, klappt sie vorher auf. */
 @page { size: A4; margin: 15mm; }
