@@ -2,13 +2,14 @@ import type { Spieler } from '../domain/ereignis';
 import { berichtDatei, berichtHtml } from '../bericht/auswertung';
 import { BERICHT_CSS } from '../bericht/stil';
 import { berichtDatei2, berichtHtml2 } from '../bericht/v2/bericht';
-import { BERICHT2_CSS } from '../bericht/v2/stil';
+import { bericht2Stil } from '../bericht/v2/stil';
 import { alsJsonl, dateiname } from '../persistenz/export';
 import type { Spiel } from '../persistenz/speicher';
 import { fassungLaden, fassungSpeichern, fassungswahlHtml } from './fassung';
 import type { Fassung } from './fassung';
 import { herunterladen } from './kader';
 import { kopfleiste } from './kopf';
+import { pruefkastenHtml } from './pruefkasten';
 import { lokaleAblage } from './thema';
 
 export interface AuswertungOptionen {
@@ -22,8 +23,8 @@ export interface AuswertungOptionen {
 
 /** Was sich zwischen den beiden Fassungen des Berichts unterscheidet; alles andere ist gleich. */
 const BERICHTE = {
-  v1: { html: berichtHtml, datei: berichtDatei, css: BERICHT_CSS, zusatz: '-v1' },
-  v2: { html: berichtHtml2, datei: berichtDatei2, css: BERICHT2_CSS, zusatz: '' },
+  v1: { html: berichtHtml, datei: berichtDatei, css: () => BERICHT_CSS, zusatz: '-v1' },
+  v2: { html: berichtHtml2, datei: berichtDatei2, css: bericht2Stil, zusatz: '' },
 } satisfies Record<Fassung, unknown>;
 
 /**
@@ -41,6 +42,9 @@ function stilEinhaengen(css: string): void {
   stil.textContent = css;
 }
 
+/** Der Titel der App, wie er in `index.html` steht. */
+const APPTITEL = 'Handball-Tracker';
+
 export function zeigeAuswertung(
   wurzel: HTMLElement,
   spiel: Spiel,
@@ -49,7 +53,9 @@ export function zeigeAuswertung(
   fassung: Fassung = fassungLaden(lokaleAblage()),
 ): void {
   const bericht = BERICHTE[fassung];
-  stilEinhaengen(bericht.css);
+  stilEinhaengen(bericht.css(spiel));
+  // Browser schlagen den Seitentitel als Namen der PDF-Datei vor; Version 1 bleibt, wie sie war.
+  document.title = fassung === 'v2' ? dateiname(spiel, 'html').replace(/\.html$/, '') : APPTITEL;
   const knoepfe = [
     '<button type="button" class="knopf" id="html-speichern">Als HTML speichern</button>',
     '<button type="button" class="knopf" id="jsonl-speichern">Ereignisse (JSONL)</button>',
@@ -58,7 +64,7 @@ export function zeigeAuswertung(
     optionen.beenden ? '<button type="button" class="knopf gefahr" id="beenden">Spiel beenden</button>' : '',
     optionen.zumStart ? '<button type="button" class="knopf" id="zum-start">Zum Start</button>' : '',
   ].join('');
-  wurzel.innerHTML = `<div class="seite">${kopfleiste('Auswertung', knoepfe)}${fassungswahlHtml(fassung)}<main class="bericht-rahmen">${bericht.html(spiel, kader)}</main></div>`;
+  wurzel.innerHTML = `<div class="seite">${kopfleiste('Auswertung', knoepfe)}${fassungswahlHtml(fassung)}${fassung === 'v2' ? pruefkastenHtml(spiel.ereignisse) : ''}<main class="bericht-rahmen">${bericht.html(spiel, kader)}</main></div>`;
   for (const knopf of wurzel.querySelectorAll<HTMLButtonElement>('[data-fassung]')) {
     knopf.addEventListener('click', () => {
       const neu = knopf.dataset.fassung as Fassung;
@@ -75,13 +81,19 @@ export function zeigeAuswertung(
     herunterladen(dateiname(spiel, 'jsonl'), alsJsonl(spiel, kader));
   });
   wurzel.querySelector('#drucken')?.addEventListener('click', () => window.print());
-  wurzel.querySelector('#zurueck')?.addEventListener('click', () => optionen.zurueck?.());
+  wurzel.querySelector('#zurueck')?.addEventListener('click', () => {
+    document.title = APPTITEL;
+    optionen.zurueck?.();
+  });
   wurzel.querySelector<HTMLButtonElement>('#beenden')?.addEventListener('click', async (ev) => {
     const knopf = ev.currentTarget as HTMLButtonElement;
     if (!window.confirm('Spiel beenden? Die Erfassung ist danach abgeschlossen.')) return;
     knopf.disabled = true;
     await optionen.beenden?.();
   });
-  wurzel.querySelector('#zum-start')?.addEventListener('click', () => optionen.zumStart?.());
+  wurzel.querySelector('#zum-start')?.addEventListener('click', () => {
+    document.title = APPTITEL;
+    optionen.zumStart?.();
+  });
   window.scrollTo(0, 0);
 }

@@ -6,7 +6,7 @@ import { alsDatum, htmlEscapen } from '../html';
 import { seiteAngriff } from './angriff';
 import { seitePersonen } from './personen';
 import { ballabschnitte, spielkopf, spielverlauf } from './spielverlauf';
-import { BERICHT2_CSS } from './stil';
+import { bericht2Stil } from './stil';
 
 /** Der Bericht als HTML-Stück; die App zeigt ihn direkt, `berichtDatei2` macht eine Datei daraus. */
 export function berichtHtml2(spiel: Spielbericht, kader: readonly Spieler[]): string {
@@ -30,7 +30,7 @@ export function berichtDatei2(spiel: Spielbericht, kader: readonly Spieler[], er
 ${TOKENS_CSS}
 ${SCHRIFTEN_CSS}
 body { margin: 0; background: var(--grund); }
-${BERICHT2_CSS}
+${bericht2Stil(spiel)}
 </style>
 </head>
 <body>

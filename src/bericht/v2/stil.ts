@@ -1,3 +1,5 @@
+import { alsDatum } from '../html';
+
 /**
  * CSS der zweiten Berichtsfassung, als Text wie bei Version 1. Alles hängt an
  * `.bericht2`, Farben kommen nur aus `src/design/tokens.css`. In der App liegt
@@ -186,3 +188,25 @@ export const BERICHT2_CSS = `
   .bericht2 .besetzungen td { padding: 1px; }
 }
 `;
+
+/** Ein CSS-String, der auch in einem `<style>`-Element sicher steht. */
+const cssText = (text: string): string =>
+  `"${text.replace(/\s+/g, ' ').replace(/["\\]/g, '\\$&').replace(/</g, '\\3c ')}"`;
+
+/**
+ * Das ganze CSS für ein Spiel. Die Fußzeile steht in den Randfeldern der Seite;
+ * sind auch die oberen gesetzt, lässt Chrome seine eigene Kopf- und Fußzeile
+ * mit Datum und Adresse weg. Tokens gelten in Randfeldern nicht, deshalb feste Werte.
+ */
+export function bericht2Stil(spiel: { gegner: string; datum: string }): string {
+  const schrift = 'font: 8pt Saira, sans-serif; color: #5a707c;';
+  return `${BERICHT2_CSS}
+@page {
+  @top-left { content: ""; }
+  @top-center { content: ""; }
+  @top-right { content: ""; }
+  @bottom-left { content: ${cssText(`Spiel gegen ${spiel.gegner} · ${alsDatum(spiel.datum)}`)}; ${schrift} }
+  @bottom-right { content: "Seite " counter(page) " von " counter(pages); ${schrift} }
+}
+`;
+}

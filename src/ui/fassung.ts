@@ -4,10 +4,9 @@ export type Fassung = 'v1' | 'v2';
 type Ablage = Pick<Storage, 'getItem' | 'setItem'>;
 
 const SCHLUESSEL = 'handball-tracker:auswertung';
-/** Bis Version 2 vollständig ist, bleibt Version 1 vorgewählt. */
-const VORGABE: Fassung = 'v1';
+const VORGABE: Fassung = 'v2';
 const FASSUNGEN: readonly { fassung: Fassung; name: string }[] = [
-  { fassung: 'v2', name: 'Version 2 (im Aufbau)' },
+  { fassung: 'v2', name: 'Version 2' },
   { fassung: 'v1', name: 'Version 1' },
 ];
 

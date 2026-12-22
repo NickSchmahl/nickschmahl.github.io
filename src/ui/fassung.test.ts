@@ -7,10 +7,10 @@ const ablage = (werte: Record<string, string> = {}) => ({
 });
 
 describe('Fassung der Auswertung', () => {
-  it('beginnt mit Version 1, solange Version 2 im Aufbau ist', () => {
-    expect(fassungLaden(ablage())).toBe('v1');
-    expect(fassungLaden(undefined)).toBe('v1');
-    expect(fassungLaden(ablage({ 'handball-tracker:auswertung': 'v9' }))).toBe('v1');
+  it('beginnt mit Version 2', () => {
+    expect(fassungLaden(ablage())).toBe('v2');
+    expect(fassungLaden(undefined)).toBe('v2');
+    expect(fassungLaden(ablage({ 'handball-tracker:auswertung': 'v9' }))).toBe('v2');
   });
 
   it('merkt sich die Wahl', () => {
@@ -26,13 +26,13 @@ describe('Fassung der Auswertung', () => {
       getItem: () => { throw new Error('gesperrt'); },
       setItem: () => { throw new Error('gesperrt'); },
     };
-    expect(fassungLaden(gesperrt)).toBe('v1');
-    expect(() => fassungSpeichern(gesperrt, 'v2')).not.toThrow();
+    expect(fassungLaden(gesperrt)).toBe('v2');
+    expect(() => fassungSpeichern(gesperrt, 'v1')).not.toThrow();
   });
 
   it('zeigt beide Fassungen und markiert die gewählte', () => {
     const html = fassungswahlHtml('v2');
-    expect(html).toMatch(/data-fassung="v2" aria-pressed="true">Version 2 \(im Aufbau\)</);
+    expect(html).toMatch(/data-fassung="v2" aria-pressed="true">Version 2</);
     expect(html).toMatch(/data-fassung="v1" aria-pressed="false">Version 1</);
   });
 });

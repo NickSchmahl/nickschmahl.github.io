@@ -4,7 +4,7 @@ import appstil from '../../stil.css?raw';
 import { BEISPIEL_EREIGNISSE, BEISPIEL_KADER } from '../../domain/beispielspiel';
 import type { Ereignis } from '../../domain/ereignis';
 import { berichtDatei2, berichtHtml2 } from './bericht';
-import { BERICHT2_CSS } from './stil';
+import { BERICHT2_CSS, bericht2Stil } from './stil';
 
 const e = (seq: number, typ: string, t: number, rest: Partial<Ereignis> = {}): Ereignis => ({ seq, t, wall: '', typ, ...rest });
 const SPIEL = { gegner: 'TSV <Beispiel> & Co', datum: '2026-09-13', ereignisse: BEISPIEL_EREIGNISSE };
@@ -52,6 +52,22 @@ describe('Bericht, Version 2', () => {
   });
 });
 
+describe('Alles an einer Stelle', () => {
+  it('nennt Hinweise aus der Erfassung nicht im Bericht', () => {
+    const html = berichtHtml2({ ...SPIEL, ereignisse: [e(1, 'T', 60, { spieler: 7 })] }, BEISPIEL_KADER);
+    expect(html).not.toContain('Die Uhr steht');
+    expect(html).not.toContain('zum Prüfen');
+    expect(html).not.toContain('im Aufbau');
+  });
+
+  it('kommt mit einer Datei ohne Wechsel, Positionen und Halbzeit zurecht', () => {
+    const html = berichtHtml2({ ...SPIEL, ereignisse: [e(1, 'T', 60, { spieler: 7 }), e(2, 'GT', 90), e(3, 'F', 95, { spieler: 99 })] }, []);
+    expect(html).toContain('Keine Wurfpositionen erfasst');
+    expect(html).toContain('Nr. 99');
+    expect(html).not.toMatch(/NaN|undefined|Infinity/);
+  });
+});
+
 describe('HTML-Datei, Version 2', () => {
   const datei = berichtDatei2(MIT_SPIELZUEGEN, BEISPIEL_KADER, new Date('2026-09-14T10:00:00Z'));
 
@@ -60,12 +76,25 @@ describe('HTML-Datei, Version 2', () => {
     expect(datei).toContain('--akzent: #e0552b');
     expect(datei).toContain('@font-face');
     expect(datei).toContain(BERICHT2_CSS);
+    expect(datei).toContain('@bottom-left');
     expect(datei).not.toMatch(/<script|<link|url\(["']?https?:/);
     expect(datei).toContain('14.09.2026');
   });
 });
 
 describe('Stil der Version 2', () => {
+  it('schreibt Gegner, Datum und Seitenzahl in die Fußzeile des Drucks', () => {
+    const css = bericht2Stil({ gegner: 'TSV Musterdorf', datum: '2026-10-18' });
+    expect(css).toContain('@bottom-left { content: "Spiel gegen TSV Musterdorf · 18.10.2026"');
+    expect(css).toContain('"Seite " counter(page) " von " counter(pages)');
+  });
+
+  it('übersteht Anführungszeichen, Backslash, Zeilenumbruch und Markup im Gegnernamen', () => {
+    const css = bericht2Stil({ gegner: 'SG "A\\B"\n</style>', datum: '2026-10-18' });
+    expect(css).toContain('content: "Spiel gegen SG \\"A\\\\B\\" \\3c /style> · 18.10.2026"');
+    expect(css).not.toContain('</style>');
+  });
+
   it('nimmt Farben nur aus den Tokens, und jede ist dort definiert', () => {
     expect(BERICHT2_CSS.replace(/@media print[\s\S]*$/, '')).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
     for (const [, name] of BERICHT2_CSS.matchAll(/var\((--[a-z0-9-]+)\)/g)) expect(tokens).toContain(`${name}:`);
