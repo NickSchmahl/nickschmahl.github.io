@@ -25,9 +25,9 @@
    - `dateiname(spiel, endung, zusatz = '')`; Version 1 speichert HTML mit `-v1`.
 2. **Seite 3.** `src/domain/aktionen.ts`: `spieleraktionen(ereignisse, nummer, torwart)`;
    `v2/spur.ts`: `spur(…)`, `spurlegende(…)`; `v2/besetzung.ts`: `vergleichbareBesetzungen(…)`, `besetzungstabelle(…)`.
-3. **Seite 2.** `aktionen.ts`: `fehlerarten(ereignisse)`; `v2/wurfbild.ts`; `v2/situationen.ts`.
-4. **Seite 1.** `aktionen.ts`: `ballausgaenge(ereignisse)`; Überhang in `endeT`, `verlauf`, `phasen`;
-   `v2/kurve.ts` mit Spur und Zehn-Minuten-Feldern; Kopf.
+3. **Seite 2.** `src/domain/ballausgang.ts`: `fehlerarten(ereignisse)`; `v2/wurfbild.ts`; `v2/angriff.ts`.
+4. **Seite 1.** `ballausgang.ts`: `ballausgaenge(ereignisse)`; Überhang in `endeT` und `phasen`;
+   `zahlspannen(ereignisse)`; `v2/kurve.ts` mit Spur; `v2/spielverlauf.ts` mit Kopf und Feldern.
 5. **Druck und App.** `@page` mit Fußzeile, Seitenumbrüche, Seitentitel, `src/ui/pruefkasten.ts`.
    Danach ist Version 2 vorgewählt.
 

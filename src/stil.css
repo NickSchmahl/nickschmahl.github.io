@@ -214,7 +214,7 @@ button.pille { cursor: pointer; }
 .fassungswahl .knopf:first-child { border-radius: var(--radius) 0 0 var(--radius); }
 .fassungswahl .knopf:last-child { margin-left: -1px; border-radius: 0 var(--radius) var(--radius) 0; }
 .fassungswahl .knopf[aria-pressed="true"] { color: var(--flaeche); background: var(--schrift); border-color: var(--schrift); }
-.pruefkasten { max-width: 57.5rem; margin: 1.25rem auto 0; padding: .9rem 1.1rem; font-size: .9rem; background: var(--flaeche); border: 1px solid var(--rand); border-left: 4px solid var(--warnung); border-radius: var(--radius); }
+.pruefkasten { width: min(57.5rem, 100% - 2rem); margin: 1.25rem auto 0; padding: .9rem 1.1rem; font-size: .9rem; background: var(--flaeche); border: 1px solid var(--rand); border-left: 4px solid var(--warnung); border-radius: var(--radius); }
 .pruefkasten h2 { margin: 0; font-family: var(--familie-zahl); font-size: 1.15rem; }
 .pruefkasten h3 { margin: 0 0 .2rem; font-size: .85rem; }
 .pruefkasten p { margin: .1rem 0 .7rem; color: var(--gedaempft); }
@@ -223,7 +223,6 @@ button.pille { cursor: pointer; }
 .pruefkasten li { margin: .15rem 0; overflow-wrap: anywhere; }
 .pruefkasten li b { font-variant-numeric: tabular-nums; }
 .pruefkasten small { color: var(--gedaempft); }
-@media (max-width: 60rem) { .pruefkasten { margin-inline: 1rem; } }
 @media print { .fassungswahl, .pruefkasten { display: none; } }
 
 /* ---------- Verlauf bearbeiten ---------- */

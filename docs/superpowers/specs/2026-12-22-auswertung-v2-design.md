@@ -1,6 +1,6 @@
 # Auswertung, zweite Version
 
-Stand: 2026-12-22 · Entwurf: `docs/design/auswertung-v2-entwurf.html`, Richtung B ·
+Stand: 2026-12-22, umgesetzt · Entwurf: `docs/design/auswertung-v2-entwurf.html`, Richtung B ·
 steht neben Version 1 aus `2026-09-13-auswertung-design.md`, die erhalten bleibt
 
 ## Warum
@@ -54,8 +54,7 @@ Entscheidung des Nutzers: Der neue Bericht kommt als Version 2 dazu, der alte bl
 - Auf der Seite „Auswertung“ schaltet man zwischen „Version 2“ und „Version 1“ um. Die
   Wahl gilt für Anzeige, „Als HTML speichern“ und „Drucken“ und bleibt für das nächste
   Mal gemerkt, wie der Farbmodus.
-- Version 2 ist vorgewählt, sobald sie vollständig ist. Bis dahin ist Version 1
-  vorgewählt, und der andere Knopf heißt „Version 2 (im Aufbau)“.
+- Version 2 ist vorgewählt.
 - Beide rechnen aus demselben Ereignis-Log. Ein Wechsel ändert nie Daten, und jedes alte
   Spiel lässt sich in beiden Versionen öffnen.
 - Dateien und PDFs aus Version 2 heißen wie bisher. Bei Version 1 hängt ein `-v1` am
@@ -87,6 +86,8 @@ Alles bleibt reiner SVG- und HTML-Text ohne Skript, wie bisher.
 ## Seite 1: Das Spiel
 
 **Kopf.** Endstand groß, „Sieg / Niederlage / Unentschieden gegen X“, Datum, Halbzeitstand.
+Wer die Auswertung in der Pause öffnet, liest „Spiel gegen X“; die Kurve endet dann beim
+letzten Ereignis, und noch nicht gespielte Felder zeigen einen Strich.
 
 **Wie das Spiel lief.** Treppenkurve der Tordifferenz. Der Wertebereich richtet sich
 nach dem Spiel, er ist nicht mehr symmetrisch.
