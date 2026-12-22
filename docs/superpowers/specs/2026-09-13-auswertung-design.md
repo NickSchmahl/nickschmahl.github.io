@@ -1,6 +1,7 @@
 # Auswertung — Design und Ideenliste
 
-Stand: 2026-09-13 · Anlass: Wunsch nach einer Statistikseite nach dem Spiel
+Stand: 2026-09-13 · Anlass: Wunsch nach einer Statistikseite nach dem Spiel ·
+beschreibt Version 1 des Berichts, Version 2 steht in `2026-12-22-auswertung-v2-design.md`
 
 ## 1. Zweck
 

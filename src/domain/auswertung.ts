@@ -17,21 +17,25 @@ export interface Verlauf { punkte: Verlaufspunkt[]; marken: Marke[]; endeT: numb
 
 const FUENF_MINUTEN = 300;
 
+/** So lange nach einer vollen Zeitmarke darf das letzte Ereignis liegen, ohne dass Version 2 dafür einen neuen Block öffnet. */
+export const UEBERHANG = 60;
+
 const stand = (z: Zustand): string => `${z.toreEigen}:${z.toreGegner}`;
 
 /**
  * Ende der Zeitachse: das letzte Ereignis, mindestens aber die doppelte
  * Halbzeitmarke — bei 2 × 25 Minuten Jugendspielzeit endet die Achse so bei 50,
- * nicht bei 60. Aufgerundet auf volle fünf Minuten.
+ * nicht bei 60. Aufgerundet auf volle fünf Minuten; `ueberhang` Sekunden darüber
+ * zählen noch zum vorigen Block.
  */
-export function endeT(ereignisse: readonly Ereignis[]): number {
+export function endeT(ereignisse: readonly Ereignis[], ueberhang = 0): number {
   const letzte = ereignisse.at(-1)?.t ?? 0;
   const halbzeit = ereignisse.find((e) => e.typ.toUpperCase() === 'HZ')?.t;
   const ausHalbzeit = halbzeit === undefined
     ? 0
     : Math.round((halbzeit * 2) / FUENF_MINUTEN) * FUENF_MINUTEN;
   const roh = Math.max(letzte, ausHalbzeit, 1);
-  return Math.ceil(roh / FUENF_MINUTEN) * FUENF_MINUTEN;
+  return Math.max(1, Math.ceil((roh - ueberhang) / FUENF_MINUTEN)) * FUENF_MINUTEN;
 }
 
 /**
@@ -258,8 +262,8 @@ export interface Phase {
   fehler: number;
 }
 
-export function phasen(ereignisse: readonly Ereignis[], blockSekunden = 600): Phase[] {
-  const ende = endeT(ereignisse);
+export function phasen(ereignisse: readonly Ereignis[], blockSekunden = 600, ueberhang = 0): Phase[] {
+  const ende = endeT(ereignisse, ueberhang);
   const anzahl = Math.max(1, Math.ceil(ende / blockSekunden));
   const liste: Phase[] = Array.from({ length: anzahl }, (_, i) => ({
     von: i * blockSekunden,
@@ -489,7 +493,19 @@ const leereLage = (): Zahllage => ({ dauer: 0, situationen: 0, tore: 0, gegentor
  * Strafenden geteilt; sitzen beide Seiten gleich viele ab, ist das Gleichzahl.
  */
 export function ueberUnterzahl(ereignisse: readonly Ereignis[]): UeberUnterzahl {
+  return zahllagen(ereignisse).ergebnis;
+}
+
+export interface Zahlspanne { von: number; bis: number; art: keyof UeberUnterzahl }
+
+/** Dieselben Lagen als Spannen auf der Zeitachse. */
+export function zahlspannen(ereignisse: readonly Ereignis[]): Zahlspanne[] {
+  return zahllagen(ereignisse).spannen;
+}
+
+function zahllagen(ereignisse: readonly Ereignis[]): { ergebnis: UeberUnterzahl; spannen: Zahlspanne[] } {
   const ergebnis: UeberUnterzahl = { ueberzahl: leereLage(), unterzahl: leereLage() };
+  const spannen: Zahlspanne[] = [];
   const gegnerStrafen: number[] = [];
   let z = ZUSTAND_ANFANG;
   let vorherT = 0;
@@ -514,7 +530,12 @@ export function ueberUnterzahl(ereignisse: readonly Ereignis[]): UeberUnterzahl 
       if (bis <= von) continue;
       const lage = lageBei(von);
       betrete(lage);
-      if (lage) ergebnis[lage].dauer += bis - von;
+      if (lage) {
+        ergebnis[lage].dauer += bis - von;
+        const letzte = spannen.at(-1);
+        if (letzte && letzte.art === lage && letzte.bis === von) letzte.bis = bis;
+        else spannen.push({ von, bis, art: lage });
+      }
       von = bis;
     }
 
@@ -530,7 +551,7 @@ export function ueberUnterzahl(ereignisse: readonly Ereignis[]): UeberUnterzahl 
     z = neu;
     vorherT = Math.max(vorherT, e.t);
   }
-  return ergebnis;
+  return { ergebnis, spannen };
 }
 
 export interface Siebenmeterbilanz {
