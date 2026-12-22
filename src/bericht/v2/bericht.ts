@@ -8,9 +8,9 @@ import type { Spielzug } from '../../domain/spielzug';
 import type { Spielbericht } from '../auswertung';
 import { alsDatum, htmlEscapen } from '../html';
 import { balkenzeile, legende, stapelbalken } from './balken';
+import { seitePersonen } from './personen';
 import { BERICHT2_CSS } from './stil';
-
-const abschnitt = (titel: string, inhalt: string): string => `<section class="abschnitt"><h2>${titel}</h2>${inhalt}</section>`;
+import { abschnitt } from './teile';
 
 function kopf(spiel: Spielbericht): string {
   const { toreEigen, toreGegner } = reduziere(spiel.ereignisse);
@@ -39,11 +39,12 @@ function spielzugabschnitt(ereignisse: readonly Ereignis[], spielzuege: readonly
 }
 
 /** Der Bericht als HTML-Stück; die App zeigt ihn direkt, `berichtDatei2` macht eine Datei daraus. */
-export function berichtHtml2(spiel: Spielbericht, _kader: readonly Spieler[]): string {
+export function berichtHtml2(spiel: Spielbericht, kader: readonly Spieler[]): string {
   return `<article class="bericht2">
     ${kopf(spiel)}
     <p class="fein aufbau">Version 2 ist noch im Aufbau. Den vollständigen Bericht zeigt Version 1.</p>
     ${spielzugabschnitt(spiel.ereignisse, spiel.spielzuege ?? [])}
+    ${seitePersonen(spiel.ereignisse, kader)}
   </article>`;
 }
 
@@ -63,7 +64,7 @@ ${BERICHT2_CSS}
 </head>
 <body>
 ${berichtHtml2(spiel, kader)}
-<footer class="bericht2"><p class="fein">Erstellt mit Handball-Tracker am ${alsDatum(erstelltAm.toISOString().slice(0, 10))}</p></footer>
+<footer class="bericht2 nur-schirm"><p class="fein">Erstellt mit Handball-Tracker am ${alsDatum(erstelltAm.toISOString().slice(0, 10))}</p></footer>
 </body>
 </html>
 `;

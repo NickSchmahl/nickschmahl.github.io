@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { Ereignis } from './ereignis';
 import { BEISPIEL_EREIGNISSE } from './beispielspiel';
 import {
-  aufstellungen, endeT, gegnerJeAbschnitt, gespielteZeit, halbzeitstand, kennzahlenJeAbschnitt, phasen, schlaglichter,
+  UEBERHANG, aufstellungen, endeT, gegnerJeAbschnitt, gespielteZeit, halbzeitstand, kennzahlenJeAbschnitt, phasen, schlaglichter,
   siebenmeterBilanz, spielerereignisse, spielerverlauf, ueberUnterzahl, verlauf, wurfbild,
 } from './auswertung';
 import { reduziere, schritt, ZUSTAND_ANFANG } from './reduzierer';
@@ -419,5 +419,28 @@ describe('Siebenmeter-Bilanz', () => {
     const b = siebenmeterBilanz(BEISPIEL_EREIGNISSE.filter((x) => !['ST', 'SF'].includes(x.typ)));
     expect(b.eigen).toEqual({ tore: 0, versuche: 0, werferinnen: [], herausgeholt: [] });
     expect(b.gegner).toEqual({ tore: 0, gehalten: 0, verworfen: 0, verursacht: [], gehaltenVon: [] });
+  });
+});
+
+describe('Überhang nach dem Schlusspfiff', () => {
+  const log = (ende: number): Ereignis[] => [
+    { seq: 1, t: 1800, wall: '', typ: 'HZ' }, { seq: 2, t: 3590, wall: '', typ: 'GT' }, { seq: 3, t: ende, wall: '', typ: 'HZ' },
+  ];
+
+  it('verlängert die Achse ohne Angabe wie bisher', () => {
+    expect(endeT(log(3605))).toBe(3900);
+    expect(phasen(log(3605))).toHaveLength(7);
+  });
+
+  it('zählt bis zu 60 Sekunden zum letzten Block', () => {
+    expect(endeT(log(3605), UEBERHANG)).toBe(3600);
+    expect(endeT(log(3660), UEBERHANG)).toBe(3600);
+    expect(endeT(log(3690), UEBERHANG)).toBe(3900);
+    expect(phasen(log(3605), 600, UEBERHANG)).toHaveLength(6);
+  });
+
+  it('bleibt auch bei einem kaum begonnenen Spiel bei fünf Minuten', () => {
+    expect(endeT([], UEBERHANG)).toBe(300);
+    expect(endeT([{ seq: 1, t: 20, wall: '', typ: 'GT' }], UEBERHANG)).toBe(300);
   });
 });

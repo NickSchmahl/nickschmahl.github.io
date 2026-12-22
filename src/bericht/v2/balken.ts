@@ -1,4 +1,5 @@
 import { htmlEscapen } from '../html';
+import { anteilProzent } from './teile';
 
 /** Eine Farbe mit ihrer Bedeutung; `art` wählt die CSS-Klasse `f-…`. */
 export interface Eintrag {
@@ -15,8 +16,6 @@ const HOEHE = 24;
 const ANTEIL_JE_ZIFFER = 0.028;
 const ANTEIL_JE_ZIFFER_HALB = 0.075;
 
-const prozentwert = (anteil: number): string => `${Math.round(anteil * 100_000) / 1000}%`;
-
 /**
  * Ein gestapelter Balken, `max` ist der Wert der vollen Breite. Er hat bewusst
  * keine `viewBox`: Lagen und Breiten stehen in Prozent, deshalb bleibt die
@@ -29,7 +28,7 @@ export function stapelbalken(segmente: readonly Segment[], max: number, halb = f
   const teile = belegt.map((s) => {
     const anteil = s.n / max;
     const passt = anteil >= jeZiffer * String(s.n).length;
-    const teil = `<svg x="${prozentwert(x)}" width="${prozentwert(anteil)}" height="${HOEHE}"><title>${s.n}× ${htmlEscapen(s.text)}</title>` +
+    const teil = `<svg x="${anteilProzent(x)}" width="${anteilProzent(anteil)}" height="${HOEHE}"><title>${s.n}× ${htmlEscapen(s.text)}</title>` +
       `<rect class="f-${s.art} segment" x="1" width="100%" height="${HOEHE}" rx="3"/>` +
       (passt ? `<text class="t-${s.art} wert" x="50%" y="${HOEHE / 2 + 5.5}" text-anchor="middle">${s.n}</text>` : '') +
       `</svg>`;
