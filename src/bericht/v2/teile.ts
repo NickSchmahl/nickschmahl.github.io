@@ -18,3 +18,17 @@ export const abschnitt = (titel: string, inhalt: string, klasse = ''): string =>
 /** Ein Thema, im Druck ein eigenes Blatt. Ohne Inhalt entfällt es samt Überschrift. */
 export const seite = (titel: string, inhalt: string): string =>
   inhalt.trim() === '' ? '' : `<div class="thema"><h1 class="seitentitel">${titel}</h1>${inhalt}</div>`;
+
+/**
+ * Verteilt Zeitpunkte auf Ebenen, damit sich Symbole nicht überdecken. Ist keine
+ * Ebene frei, kommt die, deren letztes Symbol am weitesten zurückliegt.
+ */
+export function ebenen(zeiten: readonly number[], mindestabstand: number, hoechstens: number): number[] {
+  const zuletzt: number[] = [];
+  return zeiten.map((t) => {
+    let ebene = zuletzt.findIndex((vorher) => Math.abs(t - vorher) >= mindestabstand);
+    if (ebene < 0) ebene = zuletzt.length < hoechstens ? zuletzt.length : zuletzt.indexOf(Math.min(...zuletzt));
+    zuletzt[ebene] = t;
+    return ebene;
+  });
+}

@@ -3,7 +3,7 @@ import type { Ereignis } from './ereignis';
 import { BEISPIEL_EREIGNISSE } from './beispielspiel';
 import {
   UEBERHANG, aufstellungen, endeT, gegnerJeAbschnitt, gespielteZeit, halbzeitstand, kennzahlenJeAbschnitt, phasen, schlaglichter,
-  siebenmeterBilanz, spielerereignisse, spielerverlauf, ueberUnterzahl, verlauf, wurfbild,
+  siebenmeterBilanz, spielerereignisse, spielerverlauf, ueberUnterzahl, verlauf, wurfbild, zahlspannen,
 } from './auswertung';
 import { reduziere, schritt, ZUSTAND_ANFANG } from './reduzierer';
 
@@ -442,5 +442,24 @@ describe('Überhang nach dem Schlusspfiff', () => {
   it('bleibt auch bei einem kaum begonnenen Spiel bei fünf Minuten', () => {
     expect(endeT([], UEBERHANG)).toBe(300);
     expect(endeT([{ seq: 1, t: 20, wall: '', typ: 'GT' }], UEBERHANG)).toBe(300);
+  });
+});
+
+describe('Über- und Unterzahl als Spannen', () => {
+  const log = [e('UL', 0), e('I', 0, { spieler: 7 }), e('Z', 100, { spieler: 7 }), e('T', 130, { spieler: 8 }), e('GZ', 160), e('GT', 230), e('HZ', 600)];
+
+  it('fasst zusammen, was ohne Pause aneinandergrenzt, und lässt Gleichzahl aus', () => {
+    expect(zahlspannen(log)).toEqual([
+      { von: 100, bis: 160, art: 'unterzahl' },
+      { von: 220, bis: 280, art: 'ueberzahl' },
+    ]);
+  });
+
+  it('ergibt dieselbe Dauer wie die Bilanz', () => {
+    for (const l of [log, BEISPIEL_EREIGNISSE]) {
+      const dauer = (art: string) => zahlspannen(l).filter((s) => s.art === art).reduce((x, s) => x + s.bis - s.von, 0);
+      expect(dauer('unterzahl')).toBe(ueberUnterzahl(l).unterzahl.dauer);
+      expect(dauer('ueberzahl')).toBe(ueberUnterzahl(l).ueberzahl.dauer);
+    }
   });
 });

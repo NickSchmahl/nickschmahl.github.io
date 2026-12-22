@@ -493,7 +493,19 @@ const leereLage = (): Zahllage => ({ dauer: 0, situationen: 0, tore: 0, gegentor
  * Strafenden geteilt; sitzen beide Seiten gleich viele ab, ist das Gleichzahl.
  */
 export function ueberUnterzahl(ereignisse: readonly Ereignis[]): UeberUnterzahl {
+  return zahllagen(ereignisse).ergebnis;
+}
+
+export interface Zahlspanne { von: number; bis: number; art: keyof UeberUnterzahl }
+
+/** Dieselben Lagen als Spannen auf der Zeitachse. */
+export function zahlspannen(ereignisse: readonly Ereignis[]): Zahlspanne[] {
+  return zahllagen(ereignisse).spannen;
+}
+
+function zahllagen(ereignisse: readonly Ereignis[]): { ergebnis: UeberUnterzahl; spannen: Zahlspanne[] } {
   const ergebnis: UeberUnterzahl = { ueberzahl: leereLage(), unterzahl: leereLage() };
+  const spannen: Zahlspanne[] = [];
   const gegnerStrafen: number[] = [];
   let z = ZUSTAND_ANFANG;
   let vorherT = 0;
@@ -518,7 +530,12 @@ export function ueberUnterzahl(ereignisse: readonly Ereignis[]): UeberUnterzahl 
       if (bis <= von) continue;
       const lage = lageBei(von);
       betrete(lage);
-      if (lage) ergebnis[lage].dauer += bis - von;
+      if (lage) {
+        ergebnis[lage].dauer += bis - von;
+        const letzte = spannen.at(-1);
+        if (letzte && letzte.art === lage && letzte.bis === von) letzte.bis = bis;
+        else spannen.push({ von, bis, art: lage });
+      }
       von = bis;
     }
 
@@ -534,7 +551,7 @@ export function ueberUnterzahl(ereignisse: readonly Ereignis[]): UeberUnterzahl 
     z = neu;
     vorherT = Math.max(vorherT, e.t);
   }
-  return ergebnis;
+  return { ergebnis, spannen };
 }
 
 export interface Siebenmeterbilanz {

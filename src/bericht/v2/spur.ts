@@ -1,7 +1,7 @@
 import type { Aktion, Aktionsart } from '../../domain/aktionen';
 import type { Einsatzphase } from '../../domain/auswertung';
 import { htmlEscapen } from '../html';
-import { anteilProzent, spielminute, zeitlage } from './teile';
+import { anteilProzent, ebenen, spielminute, zeitlage } from './teile';
 
 /** Formen um den Nullpunkt, höchstens 6 px in jede Richtung. Jede Bedeutung ist auch ohne Farbe zu erkennen. */
 const FORM: Record<Aktionsart, string> = {
@@ -42,15 +42,9 @@ const EBENENHOEHE = 9;
 const RAND = 9;
 const LINIE = 6;
 
-/** Verteilt Aktionen auf Ebenen; ist keine frei, kommt die, deren letztes Symbol am weitesten zurückliegt. */
 function verteilen(aktionen: readonly Aktion[]): { aktion: Aktion; ebene: number }[] {
-  const zuletzt: number[] = [];
-  return aktionen.map((aktion) => {
-    let ebene = zuletzt.findIndex((t) => Math.abs(aktion.t - t) >= MINDESTABSTAND);
-    if (ebene < 0) ebene = zuletzt.length < EBENEN ? zuletzt.length : zuletzt.indexOf(Math.min(...zuletzt));
-    zuletzt[ebene] = aktion.t;
-    return { aktion, ebene };
-  });
+  const lage = ebenen(aktionen.map((a) => a.t), MINDESTABSTAND, EBENEN);
+  return aktionen.map((aktion, i) => ({ aktion, ebene: lage[i]! }));
 }
 
 export interface Spurdaten {

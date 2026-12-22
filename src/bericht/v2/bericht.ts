@@ -1,25 +1,19 @@
 import TOKENS_CSS from '../../design/tokens.css?raw';
-import { logoHtml } from '../../design/logo';
 import { SCHRIFTEN_CSS } from '../../design/schriften';
 import type { Spieler } from '../../domain/ereignis';
-import { reduziere } from '../../domain/reduzierer';
 import type { Spielbericht } from '../auswertung';
 import { alsDatum, htmlEscapen } from '../html';
 import { seiteAngriff } from './angriff';
 import { seitePersonen } from './personen';
+import { ballabschnitte, spielkopf, spielverlauf } from './spielverlauf';
 import { BERICHT2_CSS } from './stil';
-
-function kopf(spiel: Spielbericht): string {
-  const { toreEigen, toreGegner } = reduziere(spiel.ereignisse);
-  return `<header class="kopf"><div class="endstand">${toreEigen}:${toreGegner}</div>
-    <div class="wer"><h1>Spiel gegen ${htmlEscapen(spiel.gegner)}</h1><p>${alsDatum(spiel.datum)}</p></div>${logoHtml()}</header>`;
-}
 
 /** Der Bericht als HTML-Stück; die App zeigt ihn direkt, `berichtDatei2` macht eine Datei daraus. */
 export function berichtHtml2(spiel: Spielbericht, kader: readonly Spieler[]): string {
   return `<article class="bericht2">
-    ${kopf(spiel)}
-    <p class="fein aufbau">Version 2 ist noch im Aufbau. Den vollständigen Bericht zeigt Version 1.</p>
+    ${spielkopf(spiel)}
+    ${spielverlauf(spiel.ereignisse)}
+    ${ballabschnitte(spiel.ereignisse)}
     ${seiteAngriff(spiel.ereignisse, spiel.spielzuege ?? [], kader)}
     ${seitePersonen(spiel.ereignisse, kader)}
   </article>`;
