@@ -39,7 +39,27 @@ export const BERICHT2_CSS = `
 .bericht2 .legende-titel { color: var(--schrift); font-weight: 600; }
 .bericht2 .legende + .legende { margin-top: -4px; }
 .bericht2 .f-gegentor { fill: var(--gegner); }
+.bericht2 .f-halbzeit1 { fill: var(--halbzeit-1); }
+.bericht2 .f-halbzeit2 { fill: var(--halbzeit-2); }
+.bericht2 .wert.t-halbzeit1 { fill: var(--schrift); }
+.bericht2 .wert.t-gegentor { fill: var(--gegner-schrift); }
 .bericht2 small { font-family: var(--familie-text); font-size: 12px; font-weight: 400; color: var(--gedaempft); }
+
+.bericht2 .raster { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+.bericht2 .raster > .abschnitt { margin: 0; }
+.bericht2 .breit { grid-column: 1 / -1; }
+.bericht2 .schmal .bzeile { grid-template-columns: 6.8rem minmax(0, 1fr) 1.5rem; gap: 8px; }
+.bericht2 .wurfbild { display: block; max-width: 30rem; margin: 0 auto; }
+.bericht2 .wb-feld { fill: var(--flaeche-2); }
+.bericht2 .wb-torraum { fill: var(--feld-hell); }
+.bericht2 .wb-freiwurf { fill: none; stroke: var(--gedaempft); stroke-width: 2; stroke-dasharray: 8 6; }
+.bericht2 .wb-gehaeuse { fill: none; stroke: var(--gedaempft); stroke-width: 3; }
+.bericht2 .wb-grund { fill: var(--flaeche); }
+.bericht2 .wb-ring { fill: none; stroke-width: 8; }
+.bericht2 .wb-tor { stroke: var(--spielzug-tor); }
+.bericht2 .wb-fehlwurf { stroke: var(--spielzug-fehlwurf); }
+.bericht2 .wb-wert { fill: var(--schrift); font: 700 22px var(--familie-zahl); }
+.bericht2 .wb-name { fill: var(--gedaempft); font-size: 18px; }
 
 .bericht2 .person { display: grid; grid-template-columns: 8.4rem minmax(0, 1fr) 3.4rem 3.1rem 3.8rem; gap: 0 10px; align-items: center; border-top: 1px solid var(--rand); break-inside: avoid; }
 .bericht2 .person-name { display: flex; gap: 8px; align-items: center; min-width: 0; line-height: 1.15; }
@@ -77,6 +97,12 @@ export const BERICHT2_CSS = `
 .bericht2 details em { font-style: normal; }
 
 .bericht2 table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.bericht2 .situationen th { text-align: left; font-size: 12.5px; font-weight: 400; color: var(--gedaempft); }
+.bericht2 .situationen td { width: 33%; padding: 6px 6px 6px 0; border-top: 1px solid var(--rand); }
+.bericht2 .situationen small { display: block; }
+.bericht2 .situationen b { font-variant-numeric: tabular-nums; }
+.bericht2 .wurfpunkte { display: inline-flex; flex-wrap: wrap; gap: 1px; max-width: 150px; margin-right: 6px; vertical-align: -2px; }
+.bericht2 .hohl { fill: none; stroke: var(--gedaempft); stroke-width: 1.3; }
 .bericht2 .besetzungen th { padding: 0 1px 4px; vertical-align: bottom; font-size: 12px; font-weight: 400; color: var(--gedaempft); }
 .bericht2 .besetzungen th span { display: inline-block; max-height: 9em; overflow: hidden; writing-mode: vertical-rl; transform: rotate(180deg); }
 .bericht2 .besetzungen th b { display: block; font: 700 16px var(--familie-zahl); color: var(--schrift); }
@@ -94,7 +120,8 @@ export const BERICHT2_CSS = `
   /* Das Logo bringt sein display als Inline-Stil mit. */
   .bericht2 .kopf .logo { display: none !important; }
   .bericht2 .abschnitt { padding: 12px; }
-  .bericht2 .bzeile { grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; }
+  .bericht2 .raster { grid-template-columns: minmax(0, 1fr); }
+  .bericht2 .bzeile, .bericht2 .schmal .bzeile { grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; }
   .bericht2 .bz-mitte { grid-column: 1 / -1; grid-row: 2; }
   .bericht2 .person { grid-template-columns: minmax(0, 1fr) 3.2rem 2.9rem 3.8rem; padding: 6px 0 0; }
   .bericht2 .person .spur { grid-column: 1 / -1; grid-row: 2; }

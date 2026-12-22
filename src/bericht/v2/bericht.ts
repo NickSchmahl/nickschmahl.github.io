@@ -1,16 +1,13 @@
 import TOKENS_CSS from '../../design/tokens.css?raw';
 import { logoHtml } from '../../design/logo';
 import { SCHRIFTEN_CSS } from '../../design/schriften';
-import type { Ereignis, Spieler } from '../../domain/ereignis';
+import type { Spieler } from '../../domain/ereignis';
 import { reduziere } from '../../domain/reduzierer';
-import { ERGEBNISSE, spielzugName, spielzugbilanz } from '../../domain/spielzug';
-import type { Spielzug } from '../../domain/spielzug';
 import type { Spielbericht } from '../auswertung';
 import { alsDatum, htmlEscapen } from '../html';
-import { balkenzeile, legende, stapelbalken } from './balken';
+import { seiteAngriff } from './angriff';
 import { seitePersonen } from './personen';
 import { BERICHT2_CSS } from './stil';
-import { abschnitt } from './teile';
 
 function kopf(spiel: Spielbericht): string {
   const { toreEigen, toreGegner } = reduziere(spiel.ereignisse);
@@ -18,32 +15,12 @@ function kopf(spiel: Spielbericht): string {
     <div class="wer"><h1>Spiel gegen ${htmlEscapen(spiel.gegner)}</h1><p>${alsDatum(spiel.datum)}</p></div>${logoHtml()}</header>`;
 }
 
-/** Nur mit Ansagen — wer keine Spielzüge nutzt, sieht im Bericht nichts davon. */
-function spielzugabschnitt(ereignisse: readonly Ereignis[], spielzuege: readonly Spielzug[]): string {
-  const { zeilen, abgeloest } = spielzugbilanz(ereignisse);
-  if (zeilen.length === 0) return '';
-  const max = Math.max(...zeilen.map((z) => z.anzahl));
-  const vorhanden = ERGEBNISSE.filter((e) => zeilen.some((z) => z.ausgaenge[e.art] > 0));
-  const balken = zeilen.map((z) => {
-    const name = spielzugName(spielzuege, z.spielzug).slice(String(z.spielzug).length + 1);
-    return balkenzeile(
-      `<b class="nr">${z.spielzug}</b> ${htmlEscapen(name)}`,
-      stapelbalken(ERGEBNISSE.map((e) => ({ ...e, n: z.ausgaenge[e.art] })), max),
-      `${z.erfolge} von ${z.anzahl}`,
-    );
-  });
-  const abgeloestText = abgeloest.length === 0 ? ''
-    : ` Durch eine weitere Ansage abgelöst und nicht mitgezählt: ${abgeloest.map((a) => `${htmlEscapen(spielzugName(spielzuege, a.spielzug))} ${a.anzahl}×`).join(', ')}.`;
-  return abschnitt('Was aus den Spielzügen wurde',
-    `${legende(vorhanden)}${balken.join('')}<p class="fein">Rechts: Tore und herausgeholte Siebenmeter von allen Ansagen.${abgeloestText}</p>`);
-}
-
 /** Der Bericht als HTML-Stück; die App zeigt ihn direkt, `berichtDatei2` macht eine Datei daraus. */
 export function berichtHtml2(spiel: Spielbericht, kader: readonly Spieler[]): string {
   return `<article class="bericht2">
     ${kopf(spiel)}
     <p class="fein aufbau">Version 2 ist noch im Aufbau. Den vollständigen Bericht zeigt Version 1.</p>
-    ${spielzugabschnitt(spiel.ereignisse, spiel.spielzuege ?? [])}
+    ${seiteAngriff(spiel.ereignisse, spiel.spielzuege ?? [], kader)}
     ${seitePersonen(spiel.ereignisse, kader)}
   </article>`;
 }
