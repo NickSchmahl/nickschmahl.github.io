@@ -209,6 +209,12 @@ button.pille { cursor: pointer; }
 .gastform .gast-hinweis { color: var(--gedaempft); }
 
 .bericht-rahmen { padding: 1.5rem 1rem 3rem; }
+.fassungswahl { display: flex; justify-content: center; padding: 1rem 1rem 0; }
+.fassungswahl .knopf { border-radius: 0; }
+.fassungswahl .knopf:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.fassungswahl .knopf:last-child { margin-left: -1px; border-radius: 0 var(--radius) var(--radius) 0; }
+.fassungswahl .knopf[aria-pressed="true"] { color: var(--flaeche); background: var(--schrift); border-color: var(--schrift); }
+@media print { .fassungswahl { display: none; } }
 
 /* ---------- Verlauf bearbeiten ---------- */
 .verlauf-zeile { cursor: pointer; }

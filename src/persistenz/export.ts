@@ -205,11 +205,12 @@ export function alsMarkdown(spiel: Spiel, zeilen: readonly SpielerStatistik[], z
   return `${kopf}\n## Spieler\n\n${tabelle}\n\n## Gegner\n\n${gegner}\n## Wurfbild\n\n${wurfbildTabelle(spiel.ereignisse)}\n${spielzugAbschnitt(spiel.ereignisse, spielzuege)}## Verlauf\n\n${verlauf}\n${notizAbschnitt}`;
 }
 
-export function dateiname(spiel: Spiel, endung: 'jsonl' | 'csv' | 'md' | 'html'): string {
+/** `zusatz` steht vor der Endung, etwa `-v1` für die ältere Fassung des Berichts. */
+export function dateiname(spiel: Spiel, endung: 'jsonl' | 'csv' | 'md' | 'html', zusatz = ''): string {
   const gegner = spiel.gegner
     .toLowerCase()
     .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
-  return `spiel-${spiel.datum}-${gegner}.${endung}`;
+  return `spiel-${spiel.datum}-${gegner}${zusatz}.${endung}`;
 }

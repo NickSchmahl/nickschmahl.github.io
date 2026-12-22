@@ -240,6 +240,10 @@ describe('Export: Markdown und Dateiname', () => {
     expect(dateiname(SPIEL, 'csv')).toBe('spiel-2026-09-06-tsv-beispiel.csv');
   });
 
+  it('hängt einen Zusatz vor die Endung, damit sich zwei Fassungen nicht überschreiben', () => {
+    expect(dateiname(SPIEL, 'html', '-v1')).toBe('spiel-2026-09-06-tsv-beispiel-v1.html');
+  });
+
   it('ersetzt Sonderzeichen im Gegnernamen', () => {
     const spiel = { ...SPIEL, gegner: 'HSG Groß/Klein e.V.' };
     expect(dateiname(spiel, 'jsonl')).toBe('spiel-2026-09-06-hsg-gross-klein-e-v.jsonl');

@@ -45,7 +45,8 @@ export function themaKnopfHtml(): string {
   return `<button type="button" class="knopf symbol" data-thema-knopf title="${text}" aria-label="${text}">◐</button>`;
 }
 
-function lokaleAblage(): Ablage | undefined {
+/** `undefined`, wenn der Browser den Speicher sperrt. */
+export function lokaleAblage(): Ablage | undefined {
   try {
     return window.localStorage;
   } catch {

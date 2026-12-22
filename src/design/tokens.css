@@ -29,6 +29,13 @@
   --spielzug-ballverlust: #1f6f9f;
   --spielzug-fehler: #c9303a;
   --spielzug-schrift: #ffffff;
+  --gegner: #3f5866;
+  --gegner-schrift: #ffffff;
+  --halbzeit-1: #7fa9c4;
+  --halbzeit-2: #1f6f9f;
+  --karte: #d9a400;
+  --einsatz: #9fb4bf;
+  --nebensache: #8c9fa9;
   --familie-zahl: "Saira Condensed", "Arial Narrow", sans-serif;
   --familie-text: "Saira", system-ui, sans-serif;
   --radius: 6px;
@@ -60,6 +67,13 @@
     --spielzug-ballverlust: #3f97c9;
     --spielzug-fehler: #e65a5a;
     --spielzug-schrift: #0a171e;
+    --gegner: #c3d3da;
+    --gegner-schrift: #0a171e;
+    --halbzeit-1: #2d6687;
+    --halbzeit-2: #52acdf;
+    --karte: #f2b73a;
+    --einsatz: #4a6b7a;
+    --nebensache: #7d97a3;
     color-scheme: dark;
   }
 }
@@ -88,6 +102,13 @@
   --spielzug-ballverlust: #3f97c9;
   --spielzug-fehler: #e65a5a;
   --spielzug-schrift: #0a171e;
+  --gegner: #c3d3da;
+  --gegner-schrift: #0a171e;
+  --halbzeit-1: #2d6687;
+  --halbzeit-2: #52acdf;
+  --karte: #f2b73a;
+  --einsatz: #4a6b7a;
+  --nebensache: #7d97a3;
   color-scheme: dark;
 }
 
@@ -117,6 +138,13 @@
     --spielzug-ballverlust: #1f6f9f;
     --spielzug-fehler: #c9303a;
     --spielzug-schrift: #ffffff;
+    --gegner: #3f5866;
+    --gegner-schrift: #ffffff;
+    --halbzeit-1: #7fa9c4;
+    --halbzeit-2: #1f6f9f;
+    --karte: #d9a400;
+    --einsatz: #9fb4bf;
+    --nebensache: #8c9fa9;
     color-scheme: light;
   }
 }
